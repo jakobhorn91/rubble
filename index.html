@@ -775,7 +775,7 @@ a.lnk { color: var(--link); font-weight: 500; cursor: pointer; } a.lnk:hover { t
   const byRf = (rf) => W.find((w) => w.rf_id === rf);
   const nameOf = (rf, fallback) => byRf(rf)?.full_name || fallback || '-';
   document.body.classList.add('topnav');
-  const GROUPS = [['Dashboard', ['dashboard']], ['People', ['workers', 'contracts', 'onboarding', 'compliance', 'archive']], ['Operations', ['roster', 'timesheets', 'whs']], ['Money', ['money']], ['Checks', ['checks']]];
+  const GROUPS = [['Dashboard', ['dashboard']], ['People', ['workers', 'contracts', 'onboarding', 'compliance', 'archive']], ['Operations', ['roster', 'timesheets', 'whs']], ['Finance', ['money']], ['Checks', ['checks']]];
   function renderNav() {
     const c = counts();
     const badge = { timesheets: (() => { try { const { workers } = rosterMonth(); const month = state.month; return workers.filter((w) => D.roster.some((r) => r.rf_id === w.rf_id && r.day.startsWith(month) && ['D', 'N'].includes(r.code)) && tsFor(w.rf_id, month)?.status !== 'signed').length; } catch (_) { return 0; } })(), workers: c.active + c.pending, contracts: c.alNeeded + c.inDocuSign, compliance: live().filter((w) => (w.compliance?.status || '') !== 'Compliant' && (w.compliance?.status || '') !== 'Not Required').length,
