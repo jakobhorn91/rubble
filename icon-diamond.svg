@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <rect width="1024" height="1024" rx="225" fill="#FFFFFF"/>
+  <!-- purple diamond: crown + pavilion, facets in two tints -->
+  <g stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round">
+    <polygon points="512,206 292,392 732,392" fill="#793CF7"/>
+    <polygon points="292,392 512,870 732,392" fill="#793CF7"/>
+    <polygon points="186,392 292,392 512,870" fill="#5B2BC7"/>
+    <polygon points="838,392 732,392 512,870" fill="#5B2BC7"/>
+    <polygon points="186,392 292,206 292,392" fill="#9A6BFF"/>
+    <polygon points="838,392 732,206 732,392" fill="#9A6BFF"/>
+    <polygon points="292,206 512,206 292,392" fill="#8B55FF"/>
+    <polygon points="732,206 512,206 732,392" fill="#8B55FF"/>
+    <polygon points="186,392 292,206 512,206 732,206 838,392 512,870" fill="none" stroke="#FFFFFF" stroke-width="14"/>
+  </g>
+</svg>
