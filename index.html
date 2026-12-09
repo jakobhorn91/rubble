@@ -305,6 +305,94 @@ body.topnav main { max-width: 1180px; margin: 0 auto; padding-top: 24px; }
   .pal { padding-top: 8vh; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---------- v0.7 design pass (10 Dec 2026): Xero's warmth, Mercury's finance screens, Linear's discipline. One accent. */
+:root { --bg: #F6F5FA; --surface: #FFFFFF; --panel: #F3F2F8; --rail: #FFFFFF; --fg: #1A1830; --muted: #6E6B80; --faint: #9C99AD; --line: #E8E6F0; --hair: #EFEDF5;
+  --brand-tint: #F1EAFE; --brand-soft: #D9C8FA; --r: 10px; --r-s: 8px; --r-l: 14px;
+  --shadow: 0 1px 2px rgba(26,24,48,.04), 0 10px 30px -18px rgba(26,24,48,.18); }
+body { font-size: 14px; background: var(--bg); }
+.app { grid-template-columns: 236px 1fr; }
+.rail { background: var(--rail); color: var(--fg); border-right: 1px solid var(--line); padding: 20px 12px 16px; }
+.logo { padding: 2px 10px 20px; }
+.rail .wordmark { color: var(--brand); } .rail .byline { color: var(--faint); } .rail .byline .rf { opacity: .8; }
+.palette-btn { background: var(--panel); border-color: transparent; color: var(--muted); margin: 0 0 14px; }
+.palette-btn:hover { background: var(--hair); color: var(--fg); border-color: transparent; }
+.palette-btn svg { opacity: .6; } .palette-btn kbd { color: var(--faint); border-color: var(--line); background: var(--surface); }
+.nav { gap: 2px; }
+.nav button { color: var(--muted); padding: 7px 10px 7px 12px; border-radius: var(--r-s); font-weight: 500; position: relative; }
+.nav button:hover { background: var(--panel); color: var(--fg); }
+.nav button[aria-current="true"] { background: var(--brand-tint); color: var(--brand-ink); box-shadow: none; }
+.nav button[aria-current="true"]::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: var(--brand); }
+.nav .count { color: var(--faint); } .nav button[aria-current="true"] .count { color: var(--brand-ink); opacity: .7; }
+.mode { color: var(--muted); border-top-color: var(--line); } .mode b { color: var(--fg); } .mode .linkbtn { color: var(--brand-ink); }
+main { padding: 36px clamp(24px, 4vw, 56px) 120px; max-width: 1240px; }
+h1 { font-size: 26px; letter-spacing: -0.022em; margin-bottom: 6px; }
+h2 { font-size: 13px; color: var(--fg); font-weight: 600; margin: 34px 0 12px; }
+.sub { font-size: 14px; margin-bottom: 24px; }
+.head { margin-bottom: 22px; }
+/* stat cards: separate, floating, numbers in ink; colour lives in a small dot beside the label */
+.tiles { gap: 14px; border: 0; background: none; border-radius: 0; overflow: visible; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-l); padding: 18px 20px 16px; box-shadow: var(--shadow); transition: transform var(--t) var(--ease), box-shadow var(--t) var(--ease), border-color var(--t) var(--ease); }
+.tile:hover { background: var(--surface); transform: translateY(-1px); border-color: var(--brand-soft); box-shadow: 0 1px 2px rgba(26,24,48,.04), 0 14px 34px -16px rgba(121,19,242,.25); }
+.tile .n { font-size: 30px; font-weight: 600; letter-spacing: -0.03em; color: var(--fg); line-height: 1.05; }
+.tile .l { font-size: 13px; margin-top: 8px; display: flex; align-items: center; gap: 7px; }
+.tile .l::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--line); flex: 0 0 auto; }
+.tile.good .n, .tile.warn .n, .tile.bad .n, .tile.info .n { color: var(--fg); }
+.tile.good .l::before { background: var(--good); } .tile.warn .l::before { background: var(--warn); } .tile.bad .l::before { background: var(--bad); } .tile.info .l::before { background: var(--brand); }
+.tile.bad .n { color: var(--bad); }
+.tiles-2 .tile.big .n { font-size: 26px; }
+/* controls */
+.btn { border-radius: var(--r); height: 36px; padding: 7px 14px; box-shadow: 0 1px 2px rgba(121,19,242,.25); }
+.btn.ghost { box-shadow: 0 1px 2px rgba(26,24,48,.04); }
+.btn.small { height: 28px; }
+.toolbar input, .toolbar select { height: 36px; border-radius: var(--r); }
+.subnav { background: var(--panel); border-color: transparent; border-radius: var(--r); padding: 3px; margin-bottom: 18px; }
+.subnav button { padding: 5px 13px; border-radius: 7px; }
+.subnav button[aria-current="true"] { box-shadow: 0 1px 2px rgba(26,24,48,.08), 0 0 0 1px var(--line); }
+/* cards and tables float on the off-white page */
+.card, .tablewrap, .warnings, .po, .swing, .rosterwrap { box-shadow: var(--shadow); border-color: var(--line); }
+.card { padding: 20px 22px; }
+.card h3 { font-size: 13px; color: var(--fg); font-weight: 600; margin-bottom: 14px; }
+th { background: transparent; color: var(--faint); font-size: 12px; font-weight: 500; padding: 12px 18px 10px; border-bottom: 1px solid var(--line); }
+td { padding: 13px 18px; }
+tbody tr:hover { background: #FAF8FF; }
+.reminder { padding: 12px 0; } .reminder .k { color: var(--faint); }
+.warning { padding: 13px 16px 13px 12px; grid-template-columns: 8px 1fr auto; gap: 14px; }
+.warning .bar { width: 8px; height: 8px; align-self: center; border-radius: 50%; }
+.warning .t { font-weight: 600; } .warning .d { font-size: 13px; }
+.empty { background: var(--surface); border-color: var(--line); color: var(--muted); }
+/* PO cards */
+.po { padding: 18px 20px; gap: 10px; } .po .num { font-size: 15px; } .po .big { font-size: 26px; letter-spacing: -0.03em; }
+.bar-track { height: 8px; background: var(--hair); }
+/* pills: quieter, no dot needed on tinted chips */
+.pill { padding: 3px 9px; font-size: 11.5px; }
+/* roster */
+.roster th { background: var(--surface); } .roster th.name { background: var(--surface); }
+/* login */
+.login { background: var(--bg); }
+.login form { border-radius: 18px; padding: 32px 30px; box-shadow: 0 1px 2px rgba(26,24,48,.04), 0 30px 60px -30px rgba(121,19,242,.25); max-width: 360px; }
+.login .btn { height: 40px; border-radius: var(--r); } .login input { height: 40px; border-radius: var(--r); }
+/* top-bar layout keeps working on the light rail */
+body.topnav .rail { box-shadow: 0 1px 0 var(--line); } body.topnav .mode { border-left-color: var(--line); }
+@media (max-width: 900px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- top bar as the default (desktop first, like Xero): white bar, wordmark left, menu along it, search right */
+.tiles-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+body.topnav .rail { height: 60px; padding: 0 clamp(16px, 2vw, 28px); background: var(--surface); border-right: 0; border-bottom: 1px solid var(--line); box-shadow: none; gap: 18px; }
+body.topnav .logo { gap: 8px; margin-right: 10px; padding: 0; }
+body.topnav .logo .wordmark { width: 96px; height: 23px; }
+body.topnav .nav { gap: 2px; }
+body.topnav .nav button { padding: 7px 9px; font-size: 13px; border-radius: var(--r-s); }
+body.topnav .nav button[aria-current="true"] { background: var(--brand-tint); color: var(--brand-ink); }
+body.topnav .nav button[aria-current="true"]::before { display: none; }
+body.topnav .nav .count { display: none; }
+body.topnav .nav button[aria-current="true"] .count { color: var(--brand-ink); opacity: .7; }
+body.topnav .palette-btn { order: 2; margin: 0 0 0 auto; width: 170px; white-space: nowrap; overflow: hidden; height: 36px; padding: 0 10px; border-radius: var(--r); }
+body.topnav .mode { order: 3; border-left: 1px solid var(--line); padding-left: 14px; font-size: 12px; }
+body.topnav main { max-width: 1280px; margin: 0 auto; padding: 36px clamp(24px, 4vw, 56px) 120px; }
+@media (max-width: 1280px) { body.topnav .mode { display: none; } }
+@media (max-width: 1100px) { body.topnav .palette-btn { width: 40px; justify-content: center; } body.topnav .palette-btn span, body.topnav .palette-btn kbd { display: none; } }
+body.topnav .palette-btn span { overflow: hidden; text-overflow: ellipsis; }
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="rubble-mark" viewBox="150 80 4500 1070"><g fill="currentColor">
@@ -380,7 +468,7 @@ body.topnav main { max-width: 1180px; margin: 0 auto; padding-top: 24px; }
 </g></symbol></svg>
 <div class="app">
   <aside class="rail">
-    <div class="logo"><svg class="wordmark" role="img" aria-label="rubble"><use href="#rubble-mark"/></svg><span class="byline"><img class="rf" src="rockforce-white.png" alt="ROCKFORCE"> software</span></div>
+    <div class="logo"><svg class="wordmark" role="img" aria-label="rubble"><use href="#rubble-mark"/></svg><span class="byline"><img class="rf" src="rockforce.png" alt="ROCKFORCE"> software</span></div>
     <button class="palette-btn" id="open-pal" type="button"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>Search or jump to<kbd>&#8984;K</kbd></button>
     <nav class="nav" id="nav"></nav>
     <div class="mode" id="mode">Loading</div>
@@ -630,8 +718,8 @@ body.topnav main { max-width: 1180px; margin: 0 auto; padding-top: 24px; }
   const D = state.data;
   const byRf = (rf) => W.find((w) => w.rf_id === rf);
   const nameOf = (rf, fallback) => byRf(rf)?.full_name || fallback || '-';
-  const layoutLabel = () => document.body.classList.contains('topnav') ? 'Move menu to the side' : 'Move menu to the top';
-  try { if (localStorage.getItem('rb-layout') === 'top') document.body.classList.add('topnav'); } catch (_) {}
+  const layoutLabel = () => document.body.classList.contains('topnav') ? 'Menu on the side' : 'Menu on top';
+  try { if (localStorage.getItem('rb-layout') !== 'side') document.body.classList.add('topnav'); } catch (_) { document.body.classList.add('topnav'); }
   function renderNav() {
     const c = counts();
     const badge = { timesheets: (() => { try { const { workers } = rosterMonth(); const month = state.month; return workers.filter((w) => D.roster.some((r) => r.rf_id === w.rf_id && r.day.startsWith(month) && ['D', 'N'].includes(r.code)) && tsFor(w.rf_id, month)?.status !== 'signed').length; } catch (_) { return 0; } })(), workers: c.active + c.pending, contracts: c.alNeeded + c.inDocuSign, compliance: live().filter((w) => (w.compliance?.status || '') !== 'Compliant' && (w.compliance?.status || '') !== 'Not Required').length,
@@ -739,7 +827,7 @@ body.topnav main { max-width: 1180px; margin: 0 auto; padding-top: 24px; }
     const poWarn = warnings().filter((w) => w.kind.startsWith('PO') || w.kind.includes('no PO')).length;
     $('#main').innerHTML = `
       <h1>Today</h1><p class="sub">${today.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' })}. ${seesMoney() ? `Xero synced ${fmtDate(D.xero_synced)}. ` : state.division ? `${state.division} division. ` : ''}Documents stay in OneDrive.</p>
-      <div class="tiles">
+      <div class="tiles tiles-3">
         <button class="tile good" data-filter='{"view":"workers","status":"Active","client":"","q":"","worker":null}'><div class="n">${c.active}</div><div class="l">Active workers</div></button>
         <button class="tile warn" data-filter='{"view":"contracts","status":"AL needed","client":"","q":"","worker":null}'><div class="n">${c.alNeeded}</div><div class="l">AL needed</div></button>
         <button class="tile info" data-filter='{"view":"contracts","status":"In DocuSign","client":"","q":"","worker":null}'><div class="n">${c.inDocuSign}</div><div class="l">In DocuSign</div></button>
