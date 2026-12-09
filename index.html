@@ -471,7 +471,7 @@ body.topnav main { max-width: 1180px; margin: 0 auto; padding-top: 24px; }
     const box = document.createElement('div'); box.className = 'login'; box.innerHTML = `<form id="f-login"><svg class="wordmark" role="img" aria-label="rubble"><use href="#rubble-mark"/></svg><span class="byline"><img class="rf" src="rockforce.png" alt="ROCKFORCE"> software</span><p class="sub">Sign in with your ROCKFORCE email.</p>
       <label>Email<input type="email" name="email" id="login-email" autocomplete="username" required></label><label>Password<input type="password" name="password" id="login-password" autocomplete="current-password" required></label>
       <button class="btn" id="login-btn" type="submit">Sign in</button><button class="btn ghost" type="button" id="login-reset">Set or reset password</button><div class="id" id="login-msg"></div></form>
-      <form id="f-code" hidden><p class="sub">We emailed a 6-digit code to <b id="code-email"></b>. Type it here.</p>
+      <form id="f-code" hidden><p class="sub">We emailed <b id="code-email"></b>. If the email has a <b>Reset password</b> link, click it and you'll be asked to choose a password. If it shows a 6-digit code instead, type it here.</p>
       <label>Code<input inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" name="code" id="login-code" maxlength="8" required></label>
       <button class="btn" id="code-btn" type="submit">Continue</button><button class="btn ghost" type="button" id="code-back">Back</button><div class="id" id="code-msg"></div></form>
       <form id="f-newpw" hidden><p class="sub">Choose a password for RUBBLE.</p>
@@ -490,6 +490,20 @@ body.topnav main { max-width: 1180px; margin: 0 auto; padding-top: 24px; }
   }
   async function requireLogin(sb) {
     let { data: { session } } = await sb.auth.getSession();
+    // Arrived from the "Reset password" email link: signed in by the link, now choose the password.
+    if (session && /type=recovery/.test(location.hash)) {
+      history.replaceState(null, '', location.pathname);
+      await new Promise((resolve) => {
+        document.querySelector('.app').style.display = 'none'; $('#tabbar').style.display = 'none';
+        const box = loginBox(); document.body.appendChild(box);
+        ['#f-login', '#f-code'].forEach((f) => { box.querySelector(f).hidden = true; }); box.querySelector('#f-newpw').hidden = false;
+        box.querySelector('#newpw').focus();
+        box.querySelector('#f-newpw').onsubmit = async (e) => { e.preventDefault(); const b = box.querySelector('#newpw-btn'); b.disabled = true;
+          const { error } = await sb.auth.updateUser({ password: box.querySelector('#newpw').value });
+          if (error) { box.querySelector('#newpw-msg').textContent = error.message; b.disabled = false; return; }
+          box.remove(); document.querySelector('.app').style.display = ''; $('#tabbar').style.display = ''; resolve(); };
+      });
+    }
     if (!session) {
       session = await new Promise((resolve) => {
         document.querySelector('.app').style.display = 'none'; $('#tabbar').style.display = 'none';
@@ -527,7 +541,7 @@ body.topnav main { max-width: 1180px; margin: 0 auto; padding-top: 24px; }
   }
   try {
     if (!(cfg.supabaseUrl && cfg.supabaseAnonKey) && /[?&#]login/.test(location.search + location.hash)) { setTimeout(previewLogin, 0); }
-    if (cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase) { state.sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { lock: async (_name, _ms, fn) => fn() } }); await requireLogin(state.sb); state.data = await loadSupabase(); state.source = 'supabase'; if (state.role === 'admin') await loadAuditHistory(); }
+    if (cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase) { state.sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { flowType: 'implicit', detectSessionInUrl: true, lock: async (_name, _ms, fn) => fn() } }); await requireLogin(state.sb); state.data = await loadSupabase(); state.source = 'supabase'; if (state.role === 'admin') await loadAuditHistory(); }
     else { state.data = await loadDemo(); }
   } catch (e) {
     console.error(e);
