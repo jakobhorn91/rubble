@@ -529,7 +529,7 @@ body.topnav main { max-width: 1180px; margin: 0 auto; padding-top: 24px; }
           const email = q('#su-email').value.trim();
           const { data, error } = await sb.auth.signUp({ email, password: q('#su-pw').value, options: { emailRedirectTo: location.origin + location.pathname } });
           q('#su-btn').disabled = false;
-          if (error) { q('#su-msg').textContent = /staff_roles|not on the staff/i.test(error.message) ? 'That email is not on the ROCKFORCE staff list. Ask Jakob to add you.' : error.message; return; }
+          if (error) { q('#su-msg').textContent = /staff_roles|not on the staff|Database error saving new user/i.test(error.message) ? 'That email is not on the ROCKFORCE staff list. Ask Jakob to add you.' : error.message; return; }
           if (data.session) { done(data.session); return; }
           q('#sent-email').textContent = email; show('#f-sent'); };
         const done = (session) => { box.remove(); document.querySelector('.app').style.display = ''; $('#tabbar').style.display = ''; resolve(session); };
