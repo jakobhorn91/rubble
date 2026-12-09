@@ -445,6 +445,29 @@ a.lnk { color: var(--link); font-weight: 500; cursor: pointer; } a.lnk:hover { t
 .toast { border-radius: 6px; }
 .tabbar { display: none; }
 @media (max-width: 1100px) { .xgrid { grid-template-columns: 1fr; } .summary { grid-template-columns: repeat(2, 1fr); } .summary > div:nth-child(2) { border-right: 0; } .summary > div:nth-child(-n+2) { border-bottom: 1px solid var(--hair); } body.topnav .nav > button, body.topnav .nav .gbtn { padding: 0 9px; } }
+
+/* ---------- Red Hot bench */
+.rhlist { display: grid; gap: 16px; }
+.rhsec > header.rhhead { cursor: pointer; user-select: none; padding: 14px 16px 14px 20px; } .rhsec > header.rhhead:hover { background: #FAF9FD; }
+.rhsec .chev { width: 18px; height: 18px; color: var(--muted); transition: transform var(--t) var(--ease); } .rhsec.open .chev { transform: rotate(180deg); }
+.rhsec.open > header.rhhead { border-bottom: 1px solid var(--hair); }
+.rh { display: grid; grid-template-columns: 72px 190px 1.1fr 1.4fr 1fr 1fr auto; gap: 18px; align-items: start; padding: 18px 20px; border-bottom: 1px solid var(--hair); font-size: 13.5px; }
+.rh:last-child { border-bottom: 0; } .rh:hover { background: #FCFBFE; }
+.rh .ph { width: 72px; height: 72px; border-radius: 50%; overflow: hidden; background: var(--brand-tint); color: var(--brand-ink); display: grid; place-items: center; font-weight: 600; font-size: 20px; letter-spacing: -0.02em; box-shadow: inset 0 0 0 1px rgba(121,19,242,.12); }
+.rh .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rh .who { display: grid; gap: 3px; } .rh .who b { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.rh .who .contact { display: grid; gap: 1px; margin-top: 4px; font-size: 12.5px; } .rh .who .contact a { color: var(--link); text-decoration: none; } .rh .who .contact a:hover { text-decoration: underline; }
+.rh .f { display: grid; gap: 4px; min-width: 0; line-height: 1.45; } .rh .f .k { font-size: 11.5px; font-weight: 600; color: var(--faint); letter-spacing: .02em; } .rh .f i { color: var(--faint); font-style: normal; }
+.rh .notes details { border: 1px solid var(--hair); border-radius: 4px; background: #fff; } .rh .notes details + details { margin-top: 4px; }
+.rh .notes summary { cursor: pointer; padding: 5px 9px; font-weight: 500; color: var(--brand-ink); list-style: none; display: flex; justify-content: space-between; align-items: center; } .rh .notes summary::-webkit-details-marker { display: none; }
+.rh .notes summary::after { content: "+"; color: var(--faint); } .rh .notes details[open] summary::after { content: "\2013"; }
+.rh .notes details.none summary { color: var(--muted); font-weight: 400; } .rh .notes details > div { padding: 2px 9px 9px; white-space: pre-wrap; color: var(--fg); }
+.rh .docs { display: grid; gap: 6px; justify-items: stretch; }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border: 1px solid var(--line); border-radius: 4px; background: #fff; color: var(--brand-ink); font-weight: 500; font-size: 12.5px; cursor: pointer; white-space: nowrap; text-decoration: none; }
+.chip:hover { background: var(--brand-tint); border-color: var(--brand-soft); } .chip svg { width: 14px; height: 14px; } .chip.ico { padding: 0 8px; justify-self: start; } .chip.faint { color: var(--muted); } .chip.faint:hover { color: var(--brand-ink); }
+.rh .docs { grid-template-columns: 1fr auto; } .rh .docs .chip.faint:last-child { grid-column: 1 / -1; }
+.rhform { max-width: 760px; } .rhform textarea { min-height: 64px; }
+@media (max-width: 1100px) { .rh { grid-template-columns: 56px 1fr 1fr; } .rh .ph { width: 56px; height: 56px; font-size: 16px; } .rh .notes, .rh .docs { grid-column: 2 / -1; } .rh .docs { display: flex; flex-wrap: wrap; } }
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="rubble-mark" viewBox="150 80 4500 1070"><g fill="currentColor">
@@ -556,11 +579,19 @@ a.lnk { color: var(--link); font-weight: 500; cursor: pointer; } a.lnk:hover { t
   const seesMoney = () => isAdmin();   // division heads see time frames, never dollars
   const rate = (n) => isAdmin() ? money(n) : '<span class="id">hidden</span>';
 
+  const DEMO_RED_HOT = [
+    { id: 'd1', category: 'Technician', full_name: 'Alex Carter', based_in: 'Townsville QLD', phone: '04xx xxx xxx', email: 'masked', available_from: '2027-01-12', education: 'Cert III Surface Extraction; RIIWHS204E', experience: '3 yrs core yard at Mount Isa and Cloncurry; RC sampling; Geobank logging', intentions: 'Wants a 2:1 FIFO technician role in NW Qld, long term', screening_notes: 'Phone screen 2 Dec. Clear, keen, has own tickets. References: 2 sent.', interview_notes: '' },
+    { id: 'd2', category: 'Technician', full_name: 'Priya Nair', based_in: 'Brisbane QLD', phone: '04xx xxx xxx', email: 'masked', available_from: '2026-12-15', education: 'BSc Earth Science (in progress, part-time)', experience: '18 months exploration field assistant, Evolution Discovery', intentions: 'Open to any site, stepping stone to geologist', screening_notes: 'Strong on sampling QAQC. Needs coal board medical.', interview_notes: 'Ezekiel interviewed 4 Dec: good fit for EHO core yard.' },
+    { id: 'd3', category: 'Junior Geologist', full_name: 'Tom Hadley', based_in: 'Perth WA', phone: '04xx xxx xxx', email: 'masked', available_from: '2027-02-01', education: 'BSc Geology, Curtin 2025', experience: '1 yr grade control, gold, WA', intentions: 'Mine geo pathway, will relocate east', screening_notes: '', interview_notes: '' },
+    { id: 'd4', category: 'Mine Geologist', full_name: 'Sarah Whitlock', based_in: 'Orange NSW', phone: '04xx xxx xxx', email: 'masked', available_from: '2027-03-01', education: 'BSc (Hons) Geology, UNSW', experience: '6 yrs underground mine geology, Cadia and Northparkes; Deswik, Vulcan', intentions: 'Senior mine geo, 8:6, NSW or NT', screening_notes: 'Notice period 4 weeks.', interview_notes: '' },
+    { id: 'd5', category: 'Exploration Geologist', full_name: 'Marcus Lee', based_in: 'Adelaide SA', phone: '04xx xxx xxx', email: 'masked', available_from: '2027-01-05', education: 'MSc Economic Geology, Adelaide', experience: '4 yrs copper exploration, Gawler Craton; drill program supervision', intentions: 'Exploration contract work, 2:2 or 3:1', screening_notes: '', interview_notes: '' },
+    { id: 'd6', category: 'Geotechnical Engineer', full_name: 'Helen Osei', based_in: 'Melbourne VIC', phone: '04xx xxx xxx', email: 'masked', available_from: '2027-02-15', education: 'BEng Mining (Hons), Monash', experience: '5 yrs geotech at Carrapateena and Prominent Hill; RPEQ pending', intentions: 'Geotech engineer, open to NT', screening_notes: 'Nigel to interview.', interview_notes: '' }
+  ];
   async function loadDemo() {
     const r = await fetch('data/seed.json'); const j = await r.json();
     return { workers: j.workers, exits: j.exits, settings: j.settings, generated: j.generated,
       incidents: j.incidents || [], actions: j.actions || [], hazards: j.hazards || [], consultation: j.consultation || [], onboarding: j.onboarding || [], roster: j.roster || [],
-      invoices: j.invoices || [], purchase_orders: j.purchase_orders || [], xero_synced: j.xero_synced, timesheets: [], flights: j.flights || [] };
+      invoices: j.invoices || [], purchase_orders: j.purchase_orders || [], xero_synced: j.xero_synced, timesheets: [], flights: j.flights || [], red_hot: DEMO_RED_HOT };
   }
   async function loadSupabase() {
     const sb = state.sb;
@@ -578,9 +609,11 @@ a.lnk { color: var(--link); font-weight: 500; cursor: pointer; } a.lnk:hover { t
     const { data: pos } = await sb.from('purchase_orders').select('*, clients(name)');
     const { data: tss } = await sb.from('timesheets').select('*, workers(rf_id)');
     const { data: fls } = await sb.from('flights').select('*, workers(rf_id)');
+    const { data: rh } = await sb.from('red_hot').select('*').neq('status', 'Removed').order('category').order('sort_order').order('full_name');
     const { data: nextDeps } = await sb.from('deployments').select('*, workers(rf_id), clients(name), sites(name)').eq('is_current', false).gte('start_date', new Date().toISOString().slice(0, 10));
     const ST = { 'Done': 'Done', 'In progress': 'In progress', 'Not started': 'Not started', 'N/A': 'N/A' };
     return {
+      red_hot: rh || [],
       incidents: (inc || []).map((i) => ({ ...i, rf_id: i.rf_id, worker_name: i.worker_display, site: i.site_display })),
       actions: (acts || []).map((a) => ({ ...a, incident_ref: a.incidents?.incident_ref })),
       hazards: haz || [],
@@ -806,7 +839,7 @@ a.lnk { color: var(--link); font-weight: 500; cursor: pointer; } a.lnk:hover { t
     if (e.target.closest('#notif')) { state.view = 'dashboard'; state.worker = null; render(); setTimeout(() => document.querySelector('#warnings')?.scrollIntoView({ behavior: 'smooth' }), 50); return; }
   }, true);
   document.addEventListener('click', (e) => {
-    const nb = e.target.closest('[data-view]'); if (nb) { document.querySelectorAll('.grp.open').forEach((x) => x.classList.remove('open')); state.sub = null; state.view = nb.dataset.view; state.worker = null; state.incident = null; state.form = null; state.closeAction = null; render(); return; }
+    const nb = e.target.closest('[data-view]'); if (nb) { state.rhEdit = null; document.querySelectorAll('.grp.open').forEach((x) => x.classList.remove('open')); state.sub = null; state.view = nb.dataset.view; state.worker = null; state.incident = null; state.form = null; state.closeAction = null; render(); return; }
     const tile = e.target.closest('[data-filter]'); if (tile) { const f = JSON.parse(tile.dataset.filter); Object.assign(state, f); render(); return; }
     const row = e.target.closest('[data-worker]'); if (row) { state.worker = row.dataset.worker; state.incident = null; render(); window.scrollTo(0, 0); return; }
     const inc = e.target.closest('[data-incident]'); if (inc) { state.incident = inc.dataset.incident; state.view = 'whs'; render(); window.scrollTo(0, 0); return; }
@@ -882,6 +915,7 @@ a.lnk { color: var(--link); font-weight: 500; cursor: pointer; } a.lnk:hover { t
     renderNav();
     const mainEl = $('#main'); mainEl.style.animation = 'none'; void mainEl.offsetWidth; mainEl.style.animation = '';
     if (isWorker()) { if (state.form === 'incident') return renderIncidentForm(); if (state.form === 'checkin') return renderCheckinForm(); if (state.form === 'timesheet') return renderTimesheet(); if (state.form === 'attest') { state.tsStep = 'attest'; return renderTimesheet(); } return renderWorkerHome(); }
+    if (state.rhEdit && state.view === 'recruitment') return renderRhForm(state.rhEdit);
     if (state.worker) return renderWorker(W.find((w) => w.rf_id === state.worker));
     if (state.form === 'incident') return renderIncidentForm();
     if (state.form === 'checkin') return renderCheckinForm();
@@ -890,15 +924,98 @@ a.lnk { color: var(--link); font-weight: 500; cursor: pointer; } a.lnk:hover { t
     ({ dashboard: renderDashboard, workers: renderWorkers, contracts: renderContracts, compliance: renderCompliance, archive: renderArchive, onboarding: renderOnboarding, roster: renderRoster, timesheets: renderTimesheetsView, whs: renderWhs, recruitment: renderRecruitment, money: renderMoney, checks: renderChecks })[state.view]();
   }
 
-  function renderRecruitment() {
-    $('#main').innerHTML = `<div class="head"><div><h1>Recruitment</h1><p class="sub">Open roles, candidates and placements. Connects to JobAdder; SEEK ads and applications come through it.</p></div>
-        <div class="actions-r"><button class="btn" disabled title="Coming once JobAdder is connected">Connect JobAdder</button></div></div>
-      <div class="xgrid">
-        <section class="xcard"><header><h2>Open roles</h2></header><div class="empty">Roles you are hiring for will show here with applicant counts.</div></section>
-        <section class="xcard"><header><h2>Candidates in play</h2></header><div class="empty">Shortlisted and interviewing candidates, with the next step for each.</div></section>
-        <section class="xcard span2"><header><h2>Recent placements</h2></header><div class="empty">A JobAdder placement will create the worker here and start onboarding automatically.</div></section>
-      </div>`;
+  const RH_CATS = ['Technician', 'Junior Geologist', 'Mine Geologist', 'Exploration Geologist', 'Geotechnical Engineer'];
+  const RH_LABEL = { 'Technician': 'Red Hot Technicians', 'Junior Geologist': 'Red Hot Junior Geologists', 'Mine Geologist': 'Mine Geologists', 'Exploration Geologist': 'Exploration Geologists', 'Geotechnical Engineer': 'Geotechnical Engineers' };
+  state.rhOpen = state.rhOpen || Object.fromEntries(RH_CATS.map((c) => [c, true]));
+  state.rhUrls = state.rhUrls || {};
+  async function rhUrl(path) {
+    if (!path) return ''; if (state.rhUrls[path]) return state.rhUrls[path];
+    if (!state.sb) return path;
+    const { data } = await state.sb.storage.from('candidates').createSignedUrl(path, 3600); const u = data?.signedUrl || ''; state.rhUrls[path] = u; return u;
   }
+  const rhInitials = (n) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join('');
+  function renderRecruitment() {
+    const list = (D.red_hot || []).filter((r) => r.status !== 'Removed' && r.status !== 'Placed');
+    const row = (r) => `<div class="rh" data-rh="${r.id}">
+      <div class="ph">${r.photo_path && state.rhUrls[r.photo_path] ? `<img src="${state.rhUrls[r.photo_path]}" alt="">` : `<span>${rhInitials(r.full_name)}</span>`}</div>
+      <div class="who"><b>${esc(r.full_name)}</b><span class="id">${esc(r.based_in || '')}</span>${r.available_from ? `<span class="id">Available ${fmtDate(r.available_from)}</span>` : ''}
+        <span class="contact">${r.phone ? `<a href="tel:${esc(r.phone)}">${esc(r.phone)}</a>` : ''}${r.email ? `<a href="mailto:${esc(r.email)}">${esc(r.email)}</a>` : ''}</span></div>
+      <div class="f"><span class="k">Education</span>${esc(r.education || '') || '<i>-</i>'}</div>
+      <div class="f"><span class="k">Experience</span>${esc(r.experience || '') || '<i>-</i>'}</div>
+      <div class="f"><span class="k">Intentions</span>${esc(r.intentions || '') || '<i>-</i>'}</div>
+      <div class="f notes"><span class="k">Notes</span>
+        <details${r.screening_notes ? '' : ' class="none"'}><summary>Screening</summary><div>${esc(r.screening_notes || 'No screening notes yet.')}</div></details>
+        <details${r.interview_notes ? '' : ' class="none"'}><summary>Interview</summary><div>${esc(r.interview_notes || 'No interview notes yet.')}</div></details></div>
+      <div class="docs">${r.resume_path ? `<a class="chip" data-rh-open="${esc(r.resume_path)}" title="${esc(r.resume_name || 'Resume')}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 1.5h5.5L13 5v9.5H4z"/><path d="M9.5 1.5V5H13"/></svg>Resume</a><a class="chip ico" data-rh-dl="${esc(r.resume_path)}" data-name="${esc(r.resume_name || 'resume.pdf')}" title="Download"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13h10"/></svg></a>` : `<a class="chip faint" data-rh-edit="${r.id}">Add resume</a>`}
+        <a class="chip faint" data-rh-edit="${r.id}">Edit</a></div>
+    </div>`;
+    const section = (c) => { const rows = list.filter((r) => r.category === c).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0) || a.full_name.localeCompare(b.full_name)); const open = state.rhOpen[c];
+      return `<section class="xcard rhsec${open ? ' open' : ''}"><header class="rhhead" data-rh-toggle="${esc(c)}"><h2>${RH_LABEL[c]}<span class="cnt">${rows.length}</span></h2><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m4 6 4 4 4-4"/></svg></header>
+        ${open ? (rows.length ? rows.map(row).join('') : `<div class="empty">Nobody on the bench yet. <a class="lnk" data-rh-new="${esc(c)}">Add someone</a>.</div>`) : ''}</section>`; };
+    $('#main').innerHTML = `<div class="head"><div><h1>Recruitment</h1><p class="sub">Red Hot bench: the people ROCKFORCE would place tomorrow. ${list.length} on the bench.${state.sb ? '' : ' Demo names only.'}</p></div>
+        <div class="actions-r"><button class="btn ghost" disabled title="Coming once JobAdder is connected">Connect JobAdder</button><button class="btn" data-rh-new="">Add to bench</button></div></div>
+      <div class="rhlist">${RH_CATS.map(section).join('')}</div>`;
+    // load photos lazily
+    list.filter((r) => r.photo_path && !state.rhUrls[r.photo_path]).forEach(async (r) => { const u = await rhUrl(r.photo_path); const el = document.querySelector(`.rh[data-rh="${r.id}"] .ph`); if (u && el) el.innerHTML = `<img src="${u}" alt="">`; });
+  }
+  function renderRhForm(r) {
+    const isNew = !r.id;
+    $('#main').innerHTML = `<div class="head"><div><h1>${isNew ? 'Add to the Red Hot bench' : esc(r.full_name)}</h1><p class="sub">Never put TFN, bank, super, date of birth or medical details here.</p></div><div class="actions-r"><button class="btn ghost" data-rh-cancel>Cancel</button></div></div>
+      <form class="form rhform" id="rh-form">
+        <div class="row"><label>Category<select name="category">${RH_CATS.map((c) => `<option${r.category === c ? ' selected' : ''}>${c}</option>`).join('')}</select></label><label>Full name<input name="full_name" required value="${esc(r.full_name || '')}"></label></div>
+        <div class="row"><label>Based in<input name="based_in" value="${esc(r.based_in || '')}" placeholder="Town, state"></label><label>Available from<input name="available_from" type="date" value="${esc(r.available_from || '')}"></label></div>
+        <div class="row"><label>Phone<input name="phone" value="${esc(r.phone || '')}"></label><label>Email<input name="email" type="email" value="${esc(r.email || '')}"></label></div>
+        <div class="row"><label>Photo<input name="photo" type="file" accept="image/*">${r.photo_path ? '<span class="id">Photo on file; choose a new one to replace it.</span>' : ''}</label><label>Resume (PDF or Word)<input name="resume" type="file" accept=".pdf,.doc,.docx">${r.resume_name ? `<span class="id">On file: ${esc(r.resume_name)}</span>` : ''}</label></div>
+        <label>Education<textarea name="education">${esc(r.education || '')}</textarea></label>
+        <label>Experience<textarea name="experience">${esc(r.experience || '')}</textarea></label>
+        <label>Intentions<textarea name="intentions" placeholder="What they want: roster, location, role, timing">${esc(r.intentions || '')}</textarea></label>
+        <label>Screening notes<textarea name="screening_notes">${esc(r.screening_notes || '')}</textarea></label>
+        <label>Interview notes<textarea name="interview_notes">${esc(r.interview_notes || '')}</textarea></label>
+        <div class="toolbar"><button class="btn" type="submit">${isNew ? 'Add to bench' : 'Save'}</button>${isNew ? '' : `<button class="btn ghost" type="button" data-rh-status="Placed" data-id="${r.id}">Mark placed</button><button class="btn ghost" type="button" data-rh-status="Removed" data-id="${r.id}">Remove from bench</button>`}</div>
+      </form>`;
+  }
+  async function rhUpload(file, id, kind) {
+    const ext = (file.name.split('.').pop() || 'bin').toLowerCase(); const path = `${id}/${kind}.${ext}`;
+    const { error } = await state.sb.storage.from('candidates').upload(path, file, { contentType: file.type || undefined, upsert: true });
+    if (error) throw error; delete state.rhUrls[path]; return path;
+  }
+  async function saveRh(form, r) {
+    const fd = new FormData(form); const rec = {};
+    ['category', 'full_name', 'based_in', 'available_from', 'phone', 'email', 'education', 'experience', 'intentions', 'screening_notes', 'interview_notes'].forEach((k) => { rec[k] = fd.get(k) || null; });
+    const photo = fd.get('photo'); const resume = fd.get('resume');
+    try {
+      if (state.sb) {
+        let id = r.id;
+        if (!id) { const { data, error } = await state.sb.from('red_hot').insert(rec).select('id').single(); if (error) throw error; id = data.id; }
+        if (photo && photo.size) rec.photo_path = await rhUpload(photo, id, 'photo');
+        if (resume && resume.size) { rec.resume_path = await rhUpload(resume, id, 'resume'); rec.resume_name = resume.name; }
+        const { error } = await state.sb.from('red_hot').update(rec).eq('id', id); if (error) throw error;
+        const { data: rh } = await state.sb.from('red_hot').select('*').neq('status', 'Removed').order('category').order('sort_order').order('full_name'); D.red_hot = rh || [];
+      } else {
+        const id = r.id || 'd' + Date.now(); const cur = D.red_hot.find((x) => x.id === id);
+        const merged = { ...(cur || { id, status: 'Red hot' }), ...rec };
+        if (photo && photo.size) { const u = URL.createObjectURL(photo); merged.photo_path = u; state.rhUrls[u] = u; }
+        if (resume && resume.size) { const u = URL.createObjectURL(resume); merged.resume_path = u; merged.resume_name = resume.name; state.rhUrls[u] = u; }
+        if (cur) Object.assign(cur, merged); else D.red_hot.push(merged);
+      }
+      state.rhEdit = null; render(); toast(r.id ? 'Saved' : 'Added to the bench');
+    } catch (e) { toast('Could not save: ' + (e.message || e)); }
+  }
+  async function setRhStatus(id, status) {
+    if (status === 'Removed' && !confirm('Remove this person from the bench? Their record is kept in the history.')) return;
+    if (state.sb) { const { error } = await state.sb.from('red_hot').update({ status }).eq('id', id); if (error) return toast('Could not update: ' + error.message); }
+    const r = D.red_hot.find((x) => x.id === id); if (r) r.status = status; state.rhEdit = null; render(); toast(status === 'Placed' ? 'Marked as placed' : 'Removed from the bench');
+  }
+  document.addEventListener('click', async (e) => {
+    const t = e.target.closest('[data-rh-toggle]'); if (t) { state.rhOpen[t.dataset.rhToggle] = !state.rhOpen[t.dataset.rhToggle]; render(); return; }
+    const n = e.target.closest('[data-rh-new]'); if (n) { state.rhEdit = { category: n.dataset.rhNew || RH_CATS[0] }; render(); return; }
+    const ed = e.target.closest('[data-rh-edit]'); if (ed) { state.rhEdit = D.red_hot.find((x) => x.id === ed.dataset.rhEdit); render(); return; }
+    if (e.target.closest('[data-rh-cancel]')) { state.rhEdit = null; render(); return; }
+    const st = e.target.closest('[data-rh-status]'); if (st) { setRhStatus(st.dataset.id, st.dataset.rhStatus); return; }
+    const op = e.target.closest('[data-rh-open]'); if (op) { const u = await rhUrl(op.dataset.rhOpen); if (u) window.open(u, '_blank'); return; }
+    const dl = e.target.closest('[data-rh-dl]'); if (dl) { const u = await rhUrl(dl.dataset.rhDl); if (!u) return; const a = document.createElement('a'); a.href = u; a.download = dl.dataset.name; a.target = '_blank'; document.body.appendChild(a); a.click(); a.remove(); return; }
+  });
+  document.addEventListener('submit', (e) => { if (e.target.id === 'rh-form') { e.preventDefault(); saveRh(e.target, state.rhEdit || {}); } });
 
   function renderDashboard() {
     const c = counts(); const rem = reminders();
