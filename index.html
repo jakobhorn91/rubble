@@ -233,7 +233,7 @@ select.inline { font: inherit; font-size: 13px; padding: 2px 4px; border: 1px so
 .login form { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 26px; box-shadow: 0 20px 50px -20px rgba(23,23,28,.2); }
 .login .wordmark { width: 150px; height: 36px; color: var(--brand); margin-bottom: 2px; } .login .byline { margin-bottom: 12px; } .login h1 { display: none; } .login label { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--muted); font-weight: 500; }
 .login input { font: inherit; padding: 8px 10px; height: 36px; border: 1px solid var(--line); border-radius: var(--r); background: #fff; font-size: 16px; } .login .btn { width: 100%; height: 36px; justify-content: center; }
-.login .sub { margin-bottom: 6px; } .login form[hidden] { display: none; }
+.login .sub { margin-bottom: 6px; } .login form[hidden] { display: none; } .login .links { display: flex; justify-content: space-between; gap: 12px; margin: 4px 0 0; font-size: 12.5px; } .login .links a { color: var(--brand-ink); text-decoration: none; } .login .links a:hover { text-decoration: underline; }
 
 /* ---------- top bar layout (toggle in the footer of the menu) */
 body.topnav .app { display: block; }
@@ -470,11 +470,20 @@ body.topnav main { max-width: 1180px; margin: 0 auto; padding-top: 24px; }
   function loginBox() {
     const box = document.createElement('div'); box.className = 'login'; box.innerHTML = `<form id="f-login"><svg class="wordmark" role="img" aria-label="rubble"><use href="#rubble-mark"/></svg><span class="byline"><img class="rf" src="rockforce.png" alt="ROCKFORCE"> software</span><p class="sub">Sign in with your ROCKFORCE email.</p>
       <label>Email<input type="email" name="email" id="login-email" autocomplete="username" required></label><label>Password<input type="password" name="password" id="login-password" autocomplete="current-password" required></label>
-      <button class="btn" id="login-btn" type="submit">Sign in</button><button class="btn ghost" type="button" id="login-reset">Set or reset password</button><div class="id" id="login-msg"></div></form>
-      <form id="f-code" hidden><p class="sub">We emailed <b id="code-email"></b>. If the email has a <b>Reset password</b> link, click it and you'll be asked to choose a password. If it shows a 6-digit code instead, type it here.</p>
+      <button class="btn" id="login-btn" type="submit">Sign in</button><div class="id" id="login-msg"></div>
+      <p class="links"><a href="#" id="login-reset">Forgot password</a><a href="#" id="to-signup">Create account</a></p></form>
+      <form id="f-signup" hidden><svg class="wordmark" role="img" aria-label="rubble"><use href="#rubble-mark"/></svg><span class="byline"><img class="rf" src="rockforce.png" alt="ROCKFORCE"> software</span><p class="sub">Create your RUBBLE account. Use your ROCKFORCE email.</p>
+      <label>Email<input type="email" name="email" id="su-email" autocomplete="username" required></label>
+      <label>Password<input type="password" name="password" id="su-pw" autocomplete="new-password" minlength="10" required></label>
+      <label>Confirm password<input type="password" name="password2" id="su-pw2" autocomplete="new-password" minlength="10" required></label>
+      <button class="btn" id="su-btn" type="submit">Create account</button><div class="id" id="su-msg"></div>
+      <p class="links"><a href="#" id="to-login">Already have an account? Sign in</a></p></form>
+      <form id="f-sent" hidden><svg class="wordmark" role="img" aria-label="rubble"><use href="#rubble-mark"/></svg><span class="byline"><img class="rf" src="rockforce.png" alt="ROCKFORCE"> software</span><p class="sub">Check your email.</p><p class="sub">We sent a confirmation link to <b id="sent-email"></b>. Click it and you're in.</p>
+      <p class="links"><a href="#" id="sent-back">Back to sign in</a></p></form>
+      <form id="f-code" hidden><svg class="wordmark" role="img" aria-label="rubble"><use href="#rubble-mark"/></svg><span class="byline"><img class="rf" src="rockforce.png" alt="ROCKFORCE"> software</span><p class="sub">We emailed <b id="code-email"></b> a <b>Reset password</b> link. Click it and you'll be asked to choose a new password.</p><p class="sub">If your email shows a 6-digit code instead, type it here.</p>
       <label>Code<input inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" name="code" id="login-code" maxlength="8" required></label>
       <button class="btn" id="code-btn" type="submit">Continue</button><button class="btn ghost" type="button" id="code-back">Back</button><div class="id" id="code-msg"></div></form>
-      <form id="f-newpw" hidden><p class="sub">Choose a password for RUBBLE.</p>
+      <form id="f-newpw" hidden><svg class="wordmark" role="img" aria-label="rubble"><use href="#rubble-mark"/></svg><span class="byline"><img class="rf" src="rockforce.png" alt="ROCKFORCE"> software</span><p class="sub">Choose a password for RUBBLE.</p>
       <label>New password<input type="password" name="pw" id="newpw" autocomplete="new-password" minlength="10" required></label>
       <button class="btn" id="newpw-btn" type="submit">Save password</button><div class="id" id="newpw-msg"></div></form>`;
     return box;
@@ -484,7 +493,7 @@ body.topnav main { max-width: 1180px; margin: 0 auto; padding-top: 24px; }
     const box = loginBox(); box.classList.add('preview');
     box.querySelector('#login-msg').innerHTML = 'Preview only. Connect Supabase to sign in for real. <a href="#" id="login-skip">Continue to demo</a>';
     box.querySelector('#f-login').onsubmit = (e) => { e.preventDefault(); box.querySelector('#login-msg').firstChild.textContent = 'Preview only, nothing is sent. '; };
-    box.querySelector('#login-reset').onclick = () => {};
+    box.querySelector('#login-reset').onclick = (e) => e.preventDefault(); box.querySelector('#to-signup').onclick = (e) => e.preventDefault();
     box.querySelector('#login-skip').onclick = (e) => { e.preventDefault(); box.remove(); document.querySelector('.app').style.display = ''; $('#tabbar').style.display = ''; };
     document.querySelector('.app').style.display = 'none'; $('#tabbar').style.display = 'none'; document.body.appendChild(box);
   }
@@ -510,7 +519,19 @@ body.topnav main { max-width: 1180px; margin: 0 auto; padding-top: 24px; }
         const box = loginBox();
         document.body.appendChild(box);
         const q = (s) => box.querySelector(s);
-        const show = (id) => { ['#f-login', '#f-code', '#f-newpw'].forEach((f) => { q(f).hidden = f !== id; }); };
+        const show = (id) => { ['#f-login', '#f-code', '#f-newpw', '#f-signup', '#f-sent'].forEach((f) => { q(f).hidden = f !== id; }); };
+        q('#to-signup').onclick = (e) => { e.preventDefault(); q('#su-email').value = q('#login-email').value; show('#f-signup'); q('#su-email').focus(); };
+        q('#to-login').onclick = (e) => { e.preventDefault(); show('#f-login'); };
+        q('#sent-back').onclick = (e) => { e.preventDefault(); show('#f-login'); };
+        q('#f-signup').onsubmit = async (e) => { e.preventDefault();
+          if (q('#su-pw').value !== q('#su-pw2').value) { q('#su-msg').textContent = 'Passwords do not match.'; return; }
+          q('#su-btn').disabled = true; q('#su-msg').textContent = '';
+          const email = q('#su-email').value.trim();
+          const { data, error } = await sb.auth.signUp({ email, password: q('#su-pw').value, options: { emailRedirectTo: location.origin + location.pathname } });
+          q('#su-btn').disabled = false;
+          if (error) { q('#su-msg').textContent = /staff_roles|not on the staff/i.test(error.message) ? 'That email is not on the ROCKFORCE staff list. Ask Jakob to add you.' : error.message; return; }
+          if (data.session) { done(data.session); return; }
+          q('#sent-email').textContent = email; show('#f-sent'); };
         const done = (session) => { box.remove(); document.querySelector('.app').style.display = ''; $('#tabbar').style.display = ''; resolve(session); };
         let pendingEmail = '';
         // Set or reset password: Supabase emails a 6-digit code (no redirect needed), the code signs you in, then you choose a password.
