@@ -491,7 +491,7 @@ body.topnav main { max-width: 1180px; margin: 0 auto; padding-top: 24px; }
   async function requireLogin(sb) {
     let { data: { session } } = await sb.auth.getSession();
     // Arrived from the "Reset password" email link: signed in by the link, now choose the password.
-    if (session && /type=recovery/.test(location.hash)) {
+    if (session && state.recovery) {
       history.replaceState(null, '', location.pathname);
       await new Promise((resolve) => {
         document.querySelector('.app').style.display = 'none'; $('#tabbar').style.display = 'none';
@@ -541,7 +541,7 @@ body.topnav main { max-width: 1180px; margin: 0 auto; padding-top: 24px; }
   }
   try {
     if (!(cfg.supabaseUrl && cfg.supabaseAnonKey) && /[?&#]login/.test(location.search + location.hash)) { setTimeout(previewLogin, 0); }
-    if (cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase) { state.sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { flowType: 'implicit', detectSessionInUrl: true, lock: async (_name, _ms, fn) => fn() } }); await requireLogin(state.sb); state.data = await loadSupabase(); state.source = 'supabase'; if (state.role === 'admin') await loadAuditHistory(); }
+    if (cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase) { state.recovery = /type=recovery/.test(location.hash); state.sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { flowType: 'implicit', detectSessionInUrl: true, lock: async (_name, _ms, fn) => fn() } }); await requireLogin(state.sb); state.data = await loadSupabase(); state.source = 'supabase'; if (state.role === 'admin') await loadAuditHistory(); }
     else { state.data = await loadDemo(); }
   } catch (e) {
     console.error(e);
