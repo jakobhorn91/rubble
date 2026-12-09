@@ -770,18 +770,18 @@ a.lnk { color: var(--link); font-weight: 500; cursor: pointer; } a.lnk:hover { t
   function addMonths(d, n) { const x = new Date(d + 'T00:00:00'); x.setMonth(x.getMonth() + n); return x.toISOString().slice(0, 10); }
 
   // ---------------------------------------------------------------- nav
-  const VIEWS = [['dashboard', 'Dashboard'], ['workers', 'Workers'], ['contracts', 'Contracts'], ['compliance', 'Compliance'], ['onboarding', 'Onboarding'], ['roster', 'Roster'], ['timesheets', 'Timesheets'], ['whs', 'WHS'], ['money', 'Invoices & POs'], ['archive', 'Archive'], ['checks', 'Checks']];
+  const VIEWS = [['dashboard', 'Dashboard'], ['workers', 'Workers'], ['contracts', 'Contracts'], ['compliance', 'Compliance'], ['onboarding', 'Onboarding'], ['roster', 'Roster'], ['timesheets', 'Timesheets'], ['whs', 'WHS'], ['money', 'Invoices & POs'], ['archive', 'Archive'], ['recruitment', 'Recruitment'], ['checks', 'Checks']];
   const D = state.data;
   const byRf = (rf) => W.find((w) => w.rf_id === rf);
   const nameOf = (rf, fallback) => byRf(rf)?.full_name || fallback || '-';
   document.body.classList.add('topnav');
-  const GROUPS = [['Dashboard', ['dashboard']], ['People', ['workers', 'contracts', 'onboarding', 'compliance', 'archive']], ['Operations', ['roster', 'timesheets', 'whs']], ['Finance', ['money']], ['Checks', ['checks']]];
+  const GROUPS = [['Dashboard', ['dashboard']], ['People', ['workers', 'contracts', 'onboarding', 'compliance', 'archive']], ['Operations', ['roster', 'timesheets', 'whs']], ['Finance', ['money']], ['Recruitment', ['recruitment']]];
   function renderNav() {
     const c = counts();
     const badge = { timesheets: (() => { try { const { workers } = rosterMonth(); const month = state.month; return workers.filter((w) => D.roster.some((r) => r.rf_id === w.rf_id && r.day.startsWith(month) && ['D', 'N'].includes(r.code)) && tsFor(w.rf_id, month)?.status !== 'signed').length; } catch (_) { return 0; } })(), workers: c.active + c.pending, contracts: c.alNeeded + c.inDocuSign, compliance: live().filter((w) => (w.compliance?.status || '') !== 'Compliant' && (w.compliance?.status || '') !== 'Not Required').length,
       onboarding: D.onboarding.filter((o) => [o.stage1, o.stage2, o.stage3, o.stage4].some((x) => x !== 'Done' && x !== 'N/A')).length,
       whs: D.incidents.filter((i) => i.status !== 'Closed').length + D.actions.filter((a) => a.status === 'Open').length, money: warnings().filter((w) => w.level === 'bad').length || warnings().length, archive: c.archive, checks: state.audit?.last ? (state.audit.last.failed || state.audit.last.warned || '') : '' };
-    const views = isWorker() ? [['dashboard', 'Home']] : isHead() ? VIEWS.filter(([k]) => k !== 'money' && k !== 'checks') : VIEWS;
+    const views = isWorker() ? [['dashboard', 'Home']] : isHead() ? VIEWS.filter(([k]) => k !== 'money' && k !== 'checks' && k !== 'recruitment') : VIEWS;
     const label = Object.fromEntries(VIEWS); const allowed = new Set(views.map(([k]) => k));
     const cur = state.view;
     $('#nav').innerHTML = GROUPS.map(([g, keys]) => { const ks = keys.filter((k) => allowed.has(k)); if (!ks.length) return '';
@@ -795,7 +795,7 @@ a.lnk { color: var(--link); font-weight: 500; cursor: pointer; } a.lnk:hover { t
     const initials = name.split(/[\s@._]+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join('') || 'RF';
     $('#mode').innerHTML = `<div class="grp user"><button class="avatar" aria-haspopup="true" title="${esc(name)}">${initials}</button>
       <div class="menu right"><div class="who"><b>${esc(name)}</b><span class="id">${state.source === 'supabase' ? roleLabel + ' - live data' : 'Demo mode - data as at ' + fmtDate(state.data.generated) + ', contacts masked'}</span></div>
-      ${state.source === 'supabase' ? '<button id="signout">Sign out</button>' : ''}</div></div>`;
+      ${!isWorker() && !isHead() ? `<button data-view="checks" aria-current="${state.view === 'checks'}">Checks (self audit)</button>` : ''}${state.source === 'supabase' ? '<button id="signout">Sign out</button>' : ''}</div></div>`;
     const bad = warnings().filter((w) => w.level === 'bad').length; const nd = $('#notif-dot'); if (nd) nd.hidden = !bad;
   }
   document.addEventListener('click', (e) => {
@@ -887,7 +887,17 @@ a.lnk { color: var(--link); font-weight: 500; cursor: pointer; } a.lnk:hover { t
     if (state.form === 'checkin') return renderCheckinForm();
     if (state.incident) return renderIncident(D.incidents.find((i) => i.incident_ref === state.incident));
     if (state.view === 'money' && !seesMoney()) state.view = 'dashboard';
-    ({ dashboard: renderDashboard, workers: renderWorkers, contracts: renderContracts, compliance: renderCompliance, archive: renderArchive, onboarding: renderOnboarding, roster: renderRoster, timesheets: renderTimesheetsView, whs: renderWhs, money: renderMoney, checks: renderChecks })[state.view]();
+    ({ dashboard: renderDashboard, workers: renderWorkers, contracts: renderContracts, compliance: renderCompliance, archive: renderArchive, onboarding: renderOnboarding, roster: renderRoster, timesheets: renderTimesheetsView, whs: renderWhs, recruitment: renderRecruitment, money: renderMoney, checks: renderChecks })[state.view]();
+  }
+
+  function renderRecruitment() {
+    $('#main').innerHTML = `<div class="head"><div><h1>Recruitment</h1><p class="sub">Open roles, candidates and placements. Connects to JobAdder; SEEK ads and applications come through it.</p></div>
+        <div class="actions-r"><button class="btn" disabled title="Coming once JobAdder is connected">Connect JobAdder</button></div></div>
+      <div class="xgrid">
+        <section class="xcard"><header><h2>Open roles</h2></header><div class="empty">Roles you are hiring for will show here with applicant counts.</div></section>
+        <section class="xcard"><header><h2>Candidates in play</h2></header><div class="empty">Shortlisted and interviewing candidates, with the next step for each.</div></section>
+        <section class="xcard span2"><header><h2>Recent placements</h2></header><div class="empty">A JobAdder placement will create the worker here and start onboarding automatically.</div></section>
+      </div>`;
   }
 
   function renderDashboard() {
