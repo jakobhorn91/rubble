@@ -363,7 +363,7 @@ body.topnav .rail { box-shadow: 0 1px 0 var(--line); } body.topnav .mode { borde
 :root { --bg: #F2F2F5; --line: #DDDCE3; --hair: #ECEBF1; --r: 4px; --r-s: 4px; --r-l: 6px; --shadow: 0 1px 2px rgba(26,24,48,.06); --link: var(--brand-ink); }
 body.topnav .app { display: block; }
 body.topnav .rail.xbar { position: sticky; top: 0; z-index: 10; height: 56px; padding: 0 24px; display: flex; flex-direction: row; align-items: center; gap: 4px; background: #fff; border-right: 0; border-bottom: 1px solid var(--line); box-shadow: 0 1px 0 rgba(0,0,0,.02); }
-.xbar .logo { padding: 0; margin: 0 14px 0 0; } .xbar .logo .wordmark { width: 92px; height: 22px; display: block; }
+.xbar .logo { padding: 0; margin: 0 22px 0 0; } .xbar .logo .wordmark { width: 92px; height: 22px; display: block; }
 .xbar .org { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 10px; border: 0; background: none; font: inherit; font-size: 14px; color: var(--fg); border-radius: var(--r); cursor: pointer; margin-right: 10px; } .xbar .org b { font-weight: 600; } .xbar .org svg { width: 14px; height: 14px; color: var(--muted); } .xbar .org:hover { background: var(--panel); }
 body.topnav .nav { flex: 1 1 auto; display: flex; flex-direction: row; align-items: center; gap: 2px; min-width: 0; overflow: visible; }
 body.topnav .nav > button, body.topnav .nav .gbtn { display: inline-flex; align-items: center; gap: 4px; height: 56px; padding: 0 12px; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 500; color: var(--fg); border-radius: 0; cursor: pointer; position: relative; white-space: nowrap; }
@@ -521,7 +521,6 @@ a.lnk { color: var(--link); font-weight: 500; cursor: pointer; } a.lnk:hover { t
 <div class="app">
   <aside class="rail xbar">
     <div class="logo"><svg class="wordmark" role="img" aria-label="rubble"><use href="#rubble-mark"/></svg></div>
-    <button class="org" id="org-btn" type="button"><b>ROCKFORCE</b><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m4 6 4 4 4-4"/></svg></button>
     <nav class="nav" id="nav"></nav>
     <div class="xright">
       <button class="ico" id="open-pal" type="button" title="Search (Cmd K)" aria-label="Search"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="9" r="5.5"/><path d="m13.5 13.5 3.5 3.5"/></svg></button>
