@@ -620,10 +620,12 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
     const { data: haz } = await sb.from('hazards').select('*').order('hazard_ref');
     const { data: con } = await sb.from('consultation_log').select('*, workers(rf_id, full_name)').order('logged_on', { ascending: false });
     const { data: onb } = await sb.from('onboarding').select('*, workers(rf_id)');
-    const { data: ros } = await sb.from('roster_days').select('*, workers(rf_id)');
-    const { data: xi } = await sb.from('xero_invoices').select('*').order('invoice_date', { ascending: false });
+    // Supabase returns at most 1000 rows per request; the roster is bigger than that, so page through it
+    const fetchAll = async (build) => { const out = []; for (let from = 0; ; from += 1000) { const { data, error } = await build().range(from, from + 999); if (error) throw error; out.push(...(data || [])); if (!data || data.length < 1000) break; } return out; };
+    const ros = await fetchAll(() => sb.from('roster_days').select('*, workers(rf_id)').order('day').order('worker_id'));
+    const xi = await fetchAll(() => sb.from('xero_invoices').select('*').order('invoice_date', { ascending: false }).order('invoice_number'));
     const { data: pos } = await sb.from('purchase_orders').select('*, clients(name)');
-    const { data: tss } = await sb.from('timesheets').select('*, workers(rf_id)');
+    const tss = await fetchAll(() => sb.from('timesheets').select('*, workers(rf_id)').order('month').order('worker_id'));
     const { data: fls } = await sb.from('flights').select('*, workers(rf_id)');
     const { data: rh } = await sb.from('red_hot').select('*').neq('status', 'Removed').order('category').order('sort_order').order('full_name');
     const { data: nextDeps } = await sb.from('deployments').select('*, workers(rf_id), clients(name), sites(name)').eq('is_current', false).gte('start_date', new Date().toISOString().slice(0, 10));
