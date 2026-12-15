@@ -468,6 +468,22 @@ a.lnk { color: var(--link); font-weight: 500; cursor: pointer; } a.lnk:hover { t
 .rh .docs { grid-template-columns: 1fr auto; } .rh .docs .chip.faint:last-child { grid-column: 1 / -1; }
 .rhform { max-width: 760px; } .rhform textarea { min-height: 64px; }
 @media (max-width: 1100px) { .rh { grid-template-columns: 56px 1fr 1fr; } .rh .ph { width: 56px; height: 56px; font-size: 16px; } .rh .notes, .rh .docs { grid-column: 2 / -1; } .rh .docs { display: flex; flex-wrap: wrap; } }
+
+/* ---------- worker page: Xero contact layout */
+.xhead { display: flex; align-items: center; gap: 16px; margin: 8px 0 20px; flex-wrap: wrap; }
+.xhead .ava { width: 56px; height: 56px; border-radius: 50%; background: var(--brand-tint); color: var(--brand-ink); display: grid; place-items: center; font-weight: 600; font-size: 20px; letter-spacing: -0.02em; flex: 0 0 auto; }
+.xhead .who { flex: 1 1 auto; min-width: 0; } .xhead h1 { margin: 0 0 4px; } .xhead .meta { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.xcontact { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; align-items: start; }
+.xside { display: grid; gap: 16px; }
+.xcard .pad { padding: 4px 20px 18px; } .xcard header + .pad { padding-top: 0; }
+.xcard .pad dl { margin: 0; } .xcard .pad h4 { font-size: 12px; color: var(--faint); font-weight: 600; margin: 14px 0 6px; } .xcard .pad h2.h2 { font-size: 17px; font-weight: 600; margin: 14px 0 10px; }
+.xcard .pad .note { margin-top: 6px; }
+.xmain .xtabs { background: #fff; border: 1px solid var(--line); border-bottom: 0; border-radius: var(--r-l) var(--r-l) 0 0; padding: 0 8px; }
+.xpanel { display: grid; gap: 16px; background: var(--panel); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--r-l) var(--r-l); padding: 16px; }
+.xpanel .xcard { box-shadow: none; }
+table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-weight: 600; padding: 10px 20px 8px; }
+.back { margin-bottom: 4px; }
+@media (max-width: 1000px) { .xcontact { grid-template-columns: 1fr; } }
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="rubble-mark" viewBox="150 80 4500 1070"><g fill="currentColor">
@@ -839,7 +855,7 @@ a.lnk { color: var(--link); font-weight: 500; cursor: pointer; } a.lnk:hover { t
     if (e.target.closest('#notif')) { state.view = 'dashboard'; state.worker = null; render(); setTimeout(() => document.querySelector('#warnings')?.scrollIntoView({ behavior: 'smooth' }), 50); return; }
   }, true);
   document.addEventListener('click', (e) => {
-    const nb = e.target.closest('[data-view]'); if (nb) { state.rhEdit = null; document.querySelectorAll('.grp.open').forEach((x) => x.classList.remove('open')); state.sub = null; state.view = nb.dataset.view; state.worker = null; state.incident = null; state.form = null; state.closeAction = null; render(); return; }
+    const nb = e.target.closest('[data-view]'); if (nb) { state.rhEdit = null; state.wtab = null; document.querySelectorAll('.grp.open').forEach((x) => x.classList.remove('open')); state.sub = null; state.view = nb.dataset.view; state.worker = null; state.incident = null; state.form = null; state.closeAction = null; render(); return; }
     const tile = e.target.closest('[data-filter]'); if (tile) { const f = JSON.parse(tile.dataset.filter); Object.assign(state, f); render(); return; }
     const row = e.target.closest('[data-worker]'); if (row) { state.worker = row.dataset.worker; state.incident = null; render(); window.scrollTo(0, 0); return; }
     const inc = e.target.closest('[data-incident]'); if (inc) { state.incident = inc.dataset.incident; state.view = 'whs'; render(); window.scrollTo(0, 0); return; }
@@ -1159,12 +1175,20 @@ a.lnk { color: var(--link); font-weight: 500; cursor: pointer; } a.lnk:hover { t
     const dd = daysTo(d.finish_expected);
     const folder = w.onedrive_folder_url || null;
     const ex = (state.data.exits || []).find((x) => x.rf_id === w.rf_id);
-    $('#main').innerHTML = `
-      <button class="back" id="back">&larr; Back</button>
-      <div class="head"><h1>${esc(w.full_name)}</h1><span class="id">${w.rf_id}</span><span class="pill ${cls(w.status)}">${dash(w.status)}</span>${d.status ? `<span class="pill ${cls(d.status)}">${esc(d.status)}</span>` : ''}
-        ${folder ? `<a class="btn ghost" href="${esc(folder)}" target="_blank" rel="noopener">Open employee folder</a>` : `<span class="id">Folder: ROCKFORCE 5.0 &rsaquo; 02 People &rsaquo; ${w.status === 'Inactive' ? 'Former' : w.employment_type === 'Subcontractor' ? 'Subcontractors' : 'Active'} &rsaquo; ${esc(w.full_name.replace(/\s*\(.*\)$/, ''))} (${esc(w.rf_id)})</span>`}</div>
-      <div class="record">
-        <div class="card"><h3>Current deployment ${d.al_reference ? `<span class="id">${esc(d.al_reference)}</span>` : ''}</h3><dl>
+    const tab = state.wtab || 'deployment';
+    const initials = w.full_name.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join('');
+    const folderPath = `ROCKFORCE 5.0 &rsaquo; 02 People &rsaquo; ${w.status === 'Inactive' ? 'Former' : w.employment_type === 'Subcontractor' ? 'Subcontractors' : 'Active'} &rsaquo; ${esc(w.full_name.replace(/\s*\(.*\)$/, ''))} (${esc(w.rf_id)})`;
+    const sw = swings(w); const t = today.toISOString().slice(0, 10);
+    const tabs = [['deployment', 'Deployment'], ['contract', 'Contract and compliance'], ['roster', 'Roster', sw.length || null], ['whs', 'WHS'], ['notes', 'Notes']];
+    const nextBlock = () => { const n = w.next_deployment; return `<section class="xcard"><div class="pad"><h2 class="h2">Next deployment <span class="id">${esc(n.al_reference || '')}</span> <span class="pill ${cls(n.status)}">${esc(n.status)}</span></h2><dl>
+          <dt>Client</dt><dd>${dash(n.client)} <span class="id">${esc(n.site || '')}</span></dd>
+          <dt>Position</dt><dd>${dash(n.position)}</dd>
+          <dt>Roster</dt><dd>${n.roster_on ? n.roster_on + ' on / ' + n.roster_off + ' off' : '-'}</dd>
+          ${seesMoney() ? `<dt>Day rate</dt><dd>${rate(n.day_rate)}</dd>` : ''}
+          <dt>Starts</dt><dd>${fmtDate(n.start_date)} <span class="id">(${daysTo(n.start_date)} days)</span></dd>
+          <dt>Finish (expected)</dt><dd>${n.finish_expected ? fmtDate(n.finish_expected) : 'Ongoing'}</dd></dl></div></section>`; };
+    const body = {
+      deployment: `<section class="xcard"><header><h2>Current deployment</h2>${d.al_reference ? `<span class="id">${esc(d.al_reference)}</span>` : ''}</header><div class="pad"><dl>
           <dt>Client</dt><dd>${dash(d.client)}</dd><dt>Site</dt><dd>${dash(d.site)}</dd>
           <dt>Position</dt><dd>${dash(d.position)}${d.award_code ? ` <span class="id">${esc(d.award_code)} ${esc(d.award_level || '')}</span>` : ''}</dd>
           <dt>Roster</dt><dd>${d.roster_on ? d.roster_on + ' on / ' + d.roster_off + ' off' : '-'}</dd>
@@ -1174,54 +1198,63 @@ a.lnk { color: var(--link); font-weight: 500; cursor: pointer; } a.lnk:hover { t
           <dt>Status</dt><dd><span class="pill ${cls(d.status)}">${dash(d.status)}</span></dd>
           ${d.proposal_reference ? `<dt>Proposal</dt><dd>${esc(d.proposal_reference)}</dd>` : ''}
           ${(() => { const po = poTracker().find((p) => p.status === 'Open' && (p.workers || []).includes(w.rf_id)); if (!po) return ''; const st = po.site; const txt = po.value == null ? 'value not entered yet' : po.remaining <= 0 ? 'used up, new PO needed' : st?.dayCost ? `about ${st.daysLeft} site day${st.daysLeft === 1 ? '' : 's'} left${st.runsOut ? ', runs out around ' + fmtDate(st.runsOut) : ''}` : po.monthsLeft != null ? `about ${po.monthsLeft.toFixed(1)} months at current billing` : 'open'; return `<dt>PO</dt><dd><span class="id">${esc(po.po_number)}</span> ${txt}</dd>`; })()}
-        </dl>${d.notes && seesMoney() ? `<h3 style="margin-top:14px">Notes</h3><div class="note">${esc(d.notes)}</div>` : ''}
-        ${w.next_deployment ? (() => { const n = w.next_deployment; return `<h3 style="margin-top:16px">Next deployment <span class="id">${esc(n.al_reference || '')}</span> <span class="pill ${cls(n.status)}">${esc(n.status)}</span></h3><dl>
-          <dt>Client</dt><dd>${dash(n.client)} <span class="id">${esc(n.site || '')}</span></dd>
-          <dt>Position</dt><dd>${dash(n.position)}</dd>
-          <dt>Roster</dt><dd>${n.roster_on ? n.roster_on + ' on / ' + n.roster_off + ' off' : '-'}</dd>
-          ${seesMoney() ? `<dt>Day rate</dt><dd>${rate(n.day_rate)}</dd>` : ''}
-          <dt>Starts</dt><dd>${fmtDate(n.start_date)} <span class="id">(${daysTo(n.start_date)} days)</span></dd>
-          <dt>Finish (expected)</dt><dd>${n.finish_expected ? fmtDate(n.finish_expected) : 'Ongoing'}</dd></dl>`; })() : ''}</div>
-        <div class="card"><h3>Contract</h3><dl>
+        </dl></div></section>${w.next_deployment ? nextBlock() : ''}`,
+      contract: `<section class="xcard"><header><h2>Contract</h2>${c.reference ? `<span class="id">${esc(c.reference)}</span>` : ''}</header><div class="pad"><dl>
           <dt>Reference</dt><dd>${dash(c.reference)}</dd>
           <dt>Type</dt><dd>${dash(w.employment_type)}${w.is_payroll === false ? ' <span class="id">(not payroll)</span>' : ''}</dd>
           <dt>Signed (DocuSign)</dt><dd>${c.docusign_completed_at ? fmtDate(String(c.docusign_completed_at).slice(0, 10)) : '-'}</dd>
           <dt>Award</dt><dd>${c.award_code ? esc(c.award_code) + ' ' + esc(c.award_level || '') : dash(d.award_code ? d.award_code + ' ' + (d.award_level || '') : null)}</dd>
           ${seesMoney() ? `<dt>Pay tier</dt><dd>${dash(w.pay_tier)}</dd>` : ''}
           <dt>Started with ROCKFORCE</dt><dd>${fmtDate(w.start_date)}</dd>
-        </dl>
-        <h3 style="margin-top:18px">Compliance</h3><dl>
+        </dl></div></section>
+        <section class="xcard"><header><h2>Compliance</h2><span class="pill ${cls(cp.status)}">${dash(cp.status)}</span></header><div class="pad"><dl>
           <dt>RSHQ surveillance</dt><dd>${cp.rshq_required ? (cp.rshq_last_done ? `${fmtDate(cp.rshq_last_done)} <span class="id">next due ${fmtDate(cp.rshq_next_due || addYears(cp.rshq_last_done, 5))}</span>` : '<span class="pill Pending">Required - not on file</span>') : esc(cp.rshq_note || 'Not required')}</dd>
           <dt>CEIS issued</dt><dd>${cp.ceis_issued_at ? fmtDate(cp.ceis_issued_at) : dash(cp.ceis_note)}</dd>
           <dt>Right to work</dt><dd>${dash(cp.right_to_work)}</dd>
           ${cp.travel_plan ? `<dt>DIDO travel plan</dt><dd>${cp.travel_plan.status === 'signed' ? `<span class="pill Compliant">Signed</span> ${fmtDate(cp.travel_plan.signed_on)}` : `<span class="pill Pending">${cp.travel_plan.status === 'issued' ? 'Issued, awaiting signature' : 'Required'}</span>`} <span class="id">${esc(cp.travel_plan.route)}${cp.travel_plan.notes ? ' - ' + esc(cp.travel_plan.notes) : ''}</span></dd>` : ''}
           <dt>Status</dt><dd><span class="pill ${cls(cp.status)}">${dash(cp.status)}</span></dd>
-        </dl></div>
-        <div class="card"><h3>Contact</h3><dl>
-          <dt>Role</dt><dd>${dash(w.role_title)}</dd>
-          <dt>Email</dt><dd>${dash(w.email)}</dd><dt>Phone</dt><dd>${dash(w.phone)}</dd>
-          <dt>Home</dt><dd>${dash(w.home_city)}</dd>
-          <dt>Emergency contact</dt><dd>${w.emergency_contact_name ? esc(w.emergency_contact_name) + (w.emergency_contact_relationship ? ' (' + esc(w.emergency_contact_relationship) + ')' : '') + (w.emergency_contact_phone ? ' ' + esc(w.emergency_contact_phone) : '') : '-'}</dd>
-        </dl></div>
-        <div class="card"><h3>Documents <span class="id">OneDrive</span></h3>
-          <p class="id" style="margin:0 0 10px">Links are stored here via Microsoft Graph; the files stay in the employee folder.</p>
-          <dl>
-            <dt>Contract</dt><dd>${c.reference ? esc(c.reference) + '.pdf' : '-'}</dd>
-            <dt>Assignment letter</dt><dd>${d.al_reference ? esc(d.al_reference) + '.pdf' : '-'}</dd>
-            <dt>Personal details form</dt><dd>Interactive_Personal_Details_2026.pdf</dd>
-          </dl>
-          ${(() => { const inc = D.incidents.filter((i) => i.rf_id === w.rf_id); const con = D.consultation.filter((c) => c.rf_id === w.rf_id).sort((a, b) => String(b.logged_on).localeCompare(String(a.logged_on)));
+        </dl></div></section>`,
+      roster: `<section class="xcard"><header><h2>Swings</h2><button class="linkbtn" data-goto="roster">Open the roster</button></header>${sw.length ? `<table class="mini"><thead><tr><th>Swing</th><th>Days</th><th>Status</th><th>Crew confirmation</th></tr></thead><tbody>${[...sw].reverse().map((s) => `<tr><td><b>${fmtDate(s.start)}</b> to <b>${fmtDate(s.end)}</b></td><td>${s.total}</td><td>${s.end < t ? '<span class="pill Active">Done</span>' : s.start <= t ? '<span class="pill Current">On site</span>' : `<span class="pill Pending">In ${s.startsIn} days</span>`}</td><td>${s.ack ? `<span class="pill Compliant">Confirmed</span> <span class="id">${s.ack_at ? fmtDate(String(s.ack_at).slice(0, 10)) : ''}</span>` : s.start > t ? '<span class="id">Not yet</span>' : '-'}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">No roster days entered for this worker.</div>'}</section>`,
+      whs: `<section class="xcard"><header><h2>WHS</h2><button class="linkbtn" data-form="checkin">Log a check-in</button></header><div class="pad">${(() => { const inc = D.incidents.filter((i) => i.rf_id === w.rf_id); const con = D.consultation.filter((c) => c.rf_id === w.rf_id).sort((a, b) => String(b.logged_on).localeCompare(String(a.logged_on)));
             const ob = D.onboarding.find((o) => o.rf_id === w.rf_id);
-            return `<h3 style="margin-top:18px">WHS</h3><dl>
+            return `<dl>
               <dt>Incidents</dt><dd>${inc.length ? inc.map((i) => `<a href="#" data-incident="${i.incident_ref}">${i.incident_ref}</a> <span class="pill ${cls(i.status)}">${esc(i.status)}</span>`).join('<br>') : 'None recorded'}</dd>
               <dt>Last check-in</dt><dd>${con.length ? `${fmtDate(con[0].logged_on)} <span class="id">${esc(con[0].log_type || '')}</span>` : '<span class="pill Pending">None logged</span>'}</dd>
               ${ob ? `<dt>Onboarding</dt><dd>${[ob.stage1, ob.stage2, ob.stage3, ob.stage4].every((x) => x === 'Done' || x === 'N/A') ? '<span class="pill Done">Ready for site</span>' : `<span class="pill Inprogress">In progress</span> <span class="id">${[ob.stage1, ob.stage2, ob.stage3, ob.stage4].map((x, k) => `S${k + 1} ${x}`).join(', ')}</span>`}</dd>` : ''}
             </dl>`; })()}
-          ${ex ? `<h3 style="margin-top:18px">Exit</h3><dl><dt>Finished</dt><dd>${fmtDate(ex.finish_date)}</dd><dt>Reason</dt><dd>${dash(ex.reason)}</dd><dt>Notes</dt><dd>${dash(ex.notes)}</dd></dl>` : ''}
+          </div></section>${ex ? `<section class="xcard"><header><h2>Exit</h2></header><div class="pad"><dl><dt>Finished</dt><dd>${fmtDate(ex.finish_date)}</dd><dt>Reason</dt><dd>${dash(ex.reason)}</dd><dt>Notes</dt><dd>${dash(ex.notes)}</dd></dl></div></section>` : ''}`,
+      notes: `<section class="xcard"><header><h2>Notes</h2></header><div class="pad">${d.notes && seesMoney() ? `<h4>Deployment</h4><div class="note">${esc(d.notes)}</div>` : ''}${w.notes ? `<h4>Worker</h4><div class="note">${esc(w.notes)}</div>` : ''}${!(d.notes && seesMoney()) && !w.notes ? '<div class="empty">No notes yet.</div>' : ''}</div></section>`
+    };
+    $('#main').innerHTML = `
+      <button class="back" id="back">&larr; Workers</button>
+      <div class="xhead">
+        <div class="ava">${initials}</div>
+        <div class="who"><h1>${esc(w.full_name)}</h1><div class="meta"><span class="id">${w.rf_id}</span><span class="pill ${cls(w.status)}">${dash(w.status)}</span>${d.status ? `<span class="pill ${cls(d.status)}">${esc(d.status)}</span>` : ''}<span class="id">${esc(w.role_title || '')}${d.client ? ' at ' + esc(d.client) : ''}</span></div></div>
+        <div class="actions-r">${folder ? `<a class="btn ghost" href="${esc(folder)}" target="_blank" rel="noopener">Open employee folder</a>` : ''}<button class="btn" data-form="checkin">WHS check-in</button></div>
+      </div>
+      <div class="xcontact">
+        <aside class="xside">
+          <section class="xcard"><header><h2>Contact</h2></header><div class="pad"><dl>
+          <dt>Role</dt><dd>${dash(w.role_title)}</dd>
+          <dt>Email</dt><dd>${dash(w.email)}</dd><dt>Phone</dt><dd>${dash(w.phone)}</dd>
+          <dt>Home</dt><dd>${dash(w.home_city)}</dd>
+          <dt>Emergency contact</dt><dd>${w.emergency_contact_name ? esc(w.emergency_contact_name) + (w.emergency_contact_relationship ? ' (' + esc(w.emergency_contact_relationship) + ')' : '') + (w.emergency_contact_phone ? ' ' + esc(w.emergency_contact_phone) : '') : '-'}</dd>
+        </dl></div></section>
+          <section class="xcard"><header><h2>Documents</h2><span class="id">OneDrive</span></header><div class="pad"><dl>
+            <dt>Contract</dt><dd>${c.reference ? esc(c.reference) + '.pdf' : '-'}</dd>
+            <dt>Assignment letter</dt><dd>${d.al_reference ? esc(d.al_reference) + '.pdf' : '-'}</dd>
+            <dt>Personal details form</dt><dd>Interactive_Personal_Details_2026.pdf</dd>
+          </dl>
+          </dl>${folder ? '' : `<p class="id" style="margin:10px 0 0">Folder: ${folderPath}</p>`}</div></section>
+          <section class="xcard"><div class="pad">${travelCard(w).replace('<h3 style="margin-top:18px">Travel</h3>', '<h2 class="h2">Travel</h2>')}</div></section>
+        </aside>
+        <div class="xmain">
+          <div class="xtabs">${tabs.map(([k, l, n]) => `<button data-wtab="${k}" aria-current="${tab === k}">${l}${n ? `<span class="cnt">${n}</span>` : ''}</button>`).join('')}</div>
+          <div class="xpanel">${body[tab] || ''}</div>
         </div>
-        <div class="card" style="grid-column: 1 / -1">${travelCard(w).replace('<h3 style="margin-top:18px">Travel</h3>', '<h3>Travel</h3>')}</div>
       </div>`;
   }
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-wtab]'); if (b) { state.wtab = b.dataset.wtab; render(); } });
 
   // ---------------------------------------------------------------- Onboarding
   function renderOnboarding() {
