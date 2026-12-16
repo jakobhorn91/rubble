@@ -850,7 +850,7 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
   const byRf = (rf) => W.find((w) => w.rf_id === rf);
   const nameOf = (rf, fallback) => byRf(rf)?.full_name || fallback || '-';
   document.body.classList.add('topnav');
-  const GROUPS = [['Dashboard', ['dashboard']], ['People', ['workers', 'contracts', 'onboarding', 'compliance', 'archive']], ['Roster', ['roster']], ['Timesheets', ['timesheets']], ['WHS', ['whs']], ['Finance', ['money']], ['Recruitment', ['recruitment']]];
+  const GROUPS = [['Dashboard', ['dashboard']], ['People', ['workers']], ['Roster', ['roster']], ['Timesheets', ['timesheets']], ['WHS', ['whs']], ['Finance', ['money']], ['Recruitment', ['recruitment']]];
   function renderNav() {
     const c = counts();
     const badge = { timesheets: (() => { try { const { workers } = rosterMonth(); const month = state.month; return workers.filter((w) => D.roster.some((r) => r.rf_id === w.rf_id && r.day.startsWith(month) && ['D', 'N'].includes(r.code)) && tsFor(w.rf_id, month)?.status !== 'signed').length; } catch (_) { return 0; } })(), workers: c.active + c.pending, contracts: c.alNeeded + c.inDocuSign, compliance: live().filter((w) => (w.compliance?.status || '') !== 'Compliant' && (w.compliance?.status || '') !== 'Not Required').length,
@@ -1125,7 +1125,7 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
       <select id="fclient" aria-label="Client"><option value="">All clients</option>${clients.map((c) => `<option ${state.client === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
     </div>`;
   }
-  function renderList() { const el = $('#list'); if (el) el.innerHTML = table(filtered(), state.view); }
+  function renderList() { if (state.view === 'workers') { const f = document.activeElement?.id; renderWorkers(); if (f === 'q') { const q = $('#q'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); } return; } const el = $('#list'); if (el) el.innerHTML = table(filtered(), state.view); }
 
   function table(rows, kind) {
     if (!rows.length) return '<div class="card empty">No workers match.</div>';
@@ -1156,9 +1156,9 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
   const pInitials = (n) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join('');
   const DOC_KINDS = ['Contract', 'Assignment letter', 'Personal details form', 'Medical', 'Licence', 'Ticket', 'Induction', 'Resume', 'Other'];
   function renderWorkers() {
-    if (!['Active', 'Pending', 'all'].includes(state.status)) state.status = 'Active';
-    const rows = filtered();
-    const groups = {}; rows.forEach((w) => { const g = w.deployment?.client || (w.status === 'Pending' ? 'Starting soon' : 'No deployment'); (groups[g] = groups[g] || []).push(w); });
+    if (!['Active', 'Pending', 'Inactive', 'all'].includes(state.status)) state.status = 'Active';
+    const rows = state.status === 'Inactive' ? W.filter((w) => w.status === 'Inactive').filter((w) => !state.client || w.deployment?.client === state.client).filter((w) => !state.q.trim() || (w.full_name + ' ' + w.rf_id).toLowerCase().includes(state.q.trim().toLowerCase())) : filtered();
+    const groups = {}; rows.forEach((w) => { const g = w.status === 'Inactive' ? 'Former' : (w.deployment?.client || (w.status === 'Pending' ? 'Starting soon' : 'No deployment')); (groups[g] = groups[g] || []).push(w); });
     const order = Object.keys(groups).sort((a, b) => (a === 'Internal' ? 1 : 0) - (b === 'Internal' ? 1 : 0) || a.localeCompare(b));
     const t = today.toISOString().slice(0, 10);
     const expiry = (w) => { const d = w.deployment || {}; const fin = d.finish_expected; if (!fin) return '<span class="id">Ongoing</span>'; const dd = daysTo(fin); return `<b class="${dd < 0 ? 'bad' : dd <= 30 ? 'warn' : ''}">${fmtDate(fin)}</b><br><span class="id">${dd < 0 ? Math.abs(dd) + ' days past' : dd + ' days left'}${d.status === 'AL needed' ? ' - AL needed' : ''}</span>`; };
@@ -1188,7 +1188,7 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
     const section = (g) => { const list = groups[g].sort((a, b) => a.full_name.localeCompare(b.full_name)); const open = state.pOpen[g] !== false;
       return `<section class="xcard rhsec${open ? ' open' : ''}"><header class="rhhead" data-ptoggle="${esc(g)}"><h2>${esc(g)}<span class="cnt">${list.length}</span></h2><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m4 6 4 4 4-4"/></svg></header>${open ? list.map(row).join('') : ''}</section>`; };
     $('#main').innerHTML = `<div class="head"><div><h1>People</h1><p class="sub">${rows.length} on the books. One record per person; RF-W numbers are never reused.</p></div><div class="actions-r"><button class="btn ghost" data-goto="onboarding">Onboarding</button></div></div>
-      ${toolbar([['Active', 'Active'], ['Pending', 'Pending'], ['all', 'All live']])}<div id="list" class="rhlist">${order.map(section).join('')}</div>`;
+      ${toolbar([['Active', 'Active'], ['Pending', 'Pending'], ['all', 'All live'], ['Inactive', 'Former']])}<div id="list" class="rhlist">${order.map(section).join('')}</div>`;
     rows.filter((w) => w.photo_path && !state.pUrls[w.photo_path]).forEach(async (w) => { const u = await pUrl(w.photo_path); const el = document.querySelector(`.pr[data-rf="${w.rf_id}"] .ph`); if (u && el) el.insertAdjacentHTML('afterbegin', `<img src="${u}" alt="">`); });
   }
   async function pUpload(file, rf, kind) { const w = byRf(rf); const ext = (file.name.split('.').pop() || 'bin').toLowerCase(); const path = `${w.id}/${kind}-${Date.now()}.${ext}`; const { error } = await state.sb.storage.from('people').upload(path, file, { contentType: file.type || undefined, upsert: true }); if (error) throw error; return path; }
