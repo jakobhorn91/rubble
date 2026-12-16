@@ -522,6 +522,10 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
 .ph.sm { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: var(--brand-tint); color: var(--brand-ink); display: grid; place-items: center; font-weight: 600; font-size: 13px; } .ph.sm img { width: 100%; height: 100%; object-fit: cover; }
 .pplist { padding-top: 0; }
 @media (max-width: 1100px) { .rh.cl { grid-template-columns: 56px 1fr 1fr; } }
+
+.prow .pline { display: grid; grid-template-columns: 56px 1fr; gap: 10px; font-size: 13px; margin: 4px 0; } .prow .pline .k { font-size: 11.5px; font-weight: 600; color: var(--faint); padding-top: 2px; } .prow .pline.note { color: var(--muted); white-space: pre-wrap; }
+.prow .pacts { margin: 6px 0 4px; } .prow .right { text-align: right; }
+.projform { margin: 12px 20px 18px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); } .projform h4 { margin: 0 0 4px; font-size: 13px; } .projform .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .projform select { font: inherit; font-size: 13px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 4px; background: #fff; } .projform .toolbar { margin: 4px 0 0; }
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="rubble-mark" viewBox="150 80 4500 1070"><g fill="currentColor">
@@ -647,7 +651,7 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
     return { workers: j.workers, exits: j.exits, settings: j.settings, generated: j.generated,
       incidents: j.incidents || [], actions: j.actions || [], hazards: j.hazards || [], consultation: j.consultation || [], onboarding: j.onboarding || [], roster: j.roster || [],
       invoices: j.invoices || [], purchase_orders: j.purchase_orders || [], xero_synced: j.xero_synced, timesheets: [], flights: j.flights || [], red_hot: DEMO_RED_HOT,
-      clients: [...new Set(j.workers.map((w) => w.deployment?.client).filter(Boolean))].sort().map((n) => ({ id: n, name: n })), sites: [] };
+      clients: [...new Set(j.workers.map((w) => w.deployment?.client).filter(Boolean))].sort().map((n) => ({ id: n, name: n })), sites: [], projects: [] };
   }
   async function loadSupabase() {
     const sb = state.sb;
@@ -671,11 +675,12 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
     const { data: extra } = await sb.from('v_worker_overview_extra').select('*');
     const { data: cls_ } = await sb.from('clients').select('*').order('name');
     const { data: sts } = await sb.from('sites').select('*').order('name');
+    const { data: cpr } = await sb.from('client_projects').select('*').order('start_date');
     const docs = await fetchAll(() => sb.from('worker_documents').select('*').order('uploaded_at', { ascending: false }).order('id'));
     const { data: nextDeps } = await sb.from('deployments').select('*, workers(rf_id), clients(name), sites(name)').eq('is_current', false).gte('start_date', ymd(new Date()));
     const ST = { 'Done': 'Done', 'In progress': 'In progress', 'Not started': 'Not started', 'N/A': 'N/A' };
     return {
-      clients: cls_ || [], sites: sts || [],
+      clients: cls_ || [], sites: sts || [], projects: cpr || [],
       red_hot: rh || [],
       incidents: (inc || []).map((i) => ({ ...i, rf_id: i.rf_id, worker_name: i.worker_display, site: i.site_display })),
       actions: (acts || []).map((a) => ({ ...a, incident_ref: a.incidents?.incident_ref })),
@@ -906,7 +911,7 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
     if (e.target.closest('#notif')) { state.view = 'dashboard'; state.worker = null; render(); setTimeout(() => document.querySelector('#warnings')?.scrollIntoView({ behavior: 'smooth' }), 50); return; }
   }, true);
   document.addEventListener('click', (e) => {
-    const nb = e.target.closest('[data-view]'); if (nb) { state.rhEdit = null; state.wtab = null; state.clientId = null; document.querySelectorAll('.grp.open').forEach((x) => x.classList.remove('open')); state.sub = null; state.view = nb.dataset.view; state.worker = null; state.incident = null; state.form = null; state.closeAction = null; render(); return; }
+    const nb = e.target.closest('[data-view]'); if (nb) { state.rhEdit = null; state.wtab = null; state.clientId = null; state.projEdit = null; document.querySelectorAll('.grp.open').forEach((x) => x.classList.remove('open')); state.sub = null; state.view = nb.dataset.view; state.worker = null; state.incident = null; state.form = null; state.closeAction = null; render(); return; }
     const tile = e.target.closest('[data-filter]'); if (tile) { const f = JSON.parse(tile.dataset.filter); Object.assign(state, f); render(); return; }
     const row = e.target.closest('[data-worker]'); if (row) { state.worker = row.dataset.worker; state.incident = null; render(); window.scrollTo(0, 0); return; }
     const inc = e.target.closest('[data-incident]'); if (inc) { state.incident = inc.dataset.incident; state.view = 'whs'; render(); window.scrollTo(0, 0); return; }
@@ -1376,7 +1381,8 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
     const sites = [...new Set(ws.map((w) => w.deployment?.site).filter(Boolean))];
     const upcoming = live().filter((w) => w.next_deployment?.client === c.name);
     const pos = seesMoney() ? poTracker().filter((p) => p.client === c.name && p.status === 'Open') : [];
-    return { ws, sites, onSite: ws.filter(onSiteToday), upcoming, pos };
+    const projects = (D.projects || []).filter((p) => p.client_id === c.id); const pipeline = projects.filter((p) => ['Proposed', 'Upcoming'].includes(p.status));
+    return { ws, sites, onSite: ws.filter(onSiteToday), upcoming, pos, projects, pipeline };
   }
   function siteDots() {
     const out = [];
@@ -1388,7 +1394,7 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
     return out;
   }
   function renderClients() {
-    const clients = (D.clients || []).filter((c) => c.name !== 'Internal').map((c) => ({ c, s: clientStats(c) })).sort((a, b) => b.s.ws.length - a.s.ws.length || a.c.name.localeCompare(b.c.name));
+    const clients = (D.clients || []).filter((c) => c.name !== 'Internal').map((c) => ({ c, s: clientStats(c) })).sort((a, b) => b.s.ws.length - a.s.ws.length || b.s.pipeline.length - a.s.pipeline.length || a.c.name.localeCompare(b.c.name));
     const dots = siteDots();
     // cluster pins that would sit on top of each other (Cloncurry and Mount Isa are 100 km apart; one pin each would overlap)
     const pts = dots.map((d) => ({ ...d, x: projX(d.lng), y: projY(d.lat) }));
@@ -1406,7 +1412,7 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
         <div class="who"><b>${esc(c.name)}</b><span class="id">${s.sites.join(', ') || 'No current site'}</span></div>
         <div class="f"><span class="k">Main contact</span>${c.contact_name ? `<b>${esc(c.contact_name)}</b><br><span class="id">${esc(c.contact_role || '')}</span>` : '<i>Not set</i>'}</div>
         <div class="f"><span class="k">Deployed</span><b>${s.ws.length}</b><br><span class="id">${s.onSite.length} on site today</span></div>
-        <div class="f"><span class="k">Upcoming</span>${s.upcoming.length ? `<b>${s.upcoming.length}</b><br><span class="id">${s.upcoming.map((w) => w.full_name.split(' ')[0]).join(', ')}</span>` : '<i>-</i>'}</div>
+        <div class="f"><span class="k">Upcoming</span>${(s.upcoming.length + s.pipeline.length) ? `<b>${s.upcoming.length + s.pipeline.length}</b><br><span class="id">${[...s.upcoming.map((w) => w.full_name.split(' ')[0]), ...s.pipeline.map((p) => p.name)].slice(0, 3).join(', ')}</span>` : '<i>-</i>'}</div>
         ${seesMoney() ? `<div class="f"><span class="k">Open POs</span>${s.pos.length ? `<b>${s.pos.length}</b><br><span class="id">${money2(s.pos.reduce((t, p) => t + Math.max(0, p.remaining || 0), 0))} left</span>` : '<i>-</i>'}</div>` : '<div></div>'}
         <div class="docs"><span class="chip">Open</span></div></div>`).join('')}</div>`;
     const need = [...new Set([...(D.clients || []).map((c) => c.logo_path)].filter((pth) => pth && !state.pUrls[pth]))];
@@ -1434,10 +1440,37 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
           <section class="xcard"><header><h2>Current projects<span class="cnt">${Object.keys(bySite).length}</span></h2></header>
             ${Object.keys(bySite).length ? Object.keys(bySite).sort().map((st) => { const sr = siteRow(st); const pos = s.pos.filter((p) => (p.workers || []).some((rf) => bySite[st].some((w) => w.rf_id === rf))); return `<div class="proj"><div class="projhead"><div><b>${esc(st)}</b> <span class="id">${esc(sr?.town || '')}</span></div><div class="id">${bySite[st].length} people${pos.length ? ', PO ' + pos.map((p) => esc(p.po_number)).join(', ') : ''}</div></div>${bySite[st].sort((a, b) => a.full_name.localeCompare(b.full_name)).map(person).join('')}</div>`; }).join('') : '<div class="empty">Nobody deployed with this client right now.</div>'}</section>
           <section class="xcard"><header><h2>On site today<span class="cnt">${s.onSite.length}</span></h2><span class="id">${fmtDate(t)}</span></header>${s.onSite.length ? `<div class="pad pplist">${s.onSite.sort((a, b) => a.full_name.localeCompare(b.full_name)).map(person).join('')}</div>` : '<div class="empty">Nobody rostered on today.</div>'}</section>
-          <section class="xcard"><header><h2>Upcoming projects<span class="cnt">${s.upcoming.length}</span></h2></header>${s.upcoming.length ? `<table class="mini"><thead><tr><th>Person</th><th>Site</th><th>Position</th><th>Starts</th><th>Status</th></tr></thead><tbody>${s.upcoming.sort((a, b) => (a.next_deployment.start_date || '').localeCompare(b.next_deployment.start_date || '')).map((w) => { const n = w.next_deployment; return `<tr data-worker="${w.rf_id}"><td><b>${esc(w.full_name)}</b></td><td>${esc(n.site || '')}</td><td>${esc(n.position || '')}</td><td>${fmtDate(n.start_date)} <span class="id">(${daysTo(n.start_date)} days)</span></td><td><span class="pill ${cls(n.status)}">${esc(n.status || '')}</span></td></tr>`; }).join('')}</tbody></table>` : '<div class="empty">Nothing lined up yet. Next deployments appear here once an AL is drafted.</div>'}</section>
+          <section class="xcard"><header><h2>Upcoming projects<span class="cnt">${s.upcoming.length + s.pipeline.length}</span></h2>${isAdmin() ? `<button class="linkbtn" data-proj-new="${esc(c.id)}">Add a project</button>` : ''}</header>
+            ${s.pipeline.length ? s.pipeline.map((p) => projRow(p)).join('') : ''}
+            ${s.upcoming.length ? `<table class="mini"><thead><tr><th>Person</th><th>Site</th><th>Position</th><th>Starts</th><th>Status</th></tr></thead><tbody>${s.upcoming.sort((a, b) => (a.next_deployment.start_date || '').localeCompare(b.next_deployment.start_date || '')).map((w) => { const n = w.next_deployment; return `<tr data-worker="${w.rf_id}"><td><b>${esc(w.full_name)}</b></td><td>${esc(n.site || '')}</td><td>${esc(n.position || '')}</td><td>${fmtDate(n.start_date)} <span class="id">(${daysTo(n.start_date)} days)</span></td><td><span class="pill ${cls(n.status)}">${esc(n.status || '')}</span></td></tr>`; }).join('')}</tbody></table>` : ''}
+            ${!s.pipeline.length && !s.upcoming.length ? '<div class="empty">Nothing lined up yet. Add a project, or draft a next deployment for someone.</div>' : ''}
+            ${state.projEdit && state.projEdit.client_id === c.id ? projForm(state.projEdit) : ''}</section>
+          ${s.projects.some((p) => !['Proposed', 'Upcoming'].includes(p.status)) ? `<section class="xcard"><header><h2>Past and active projects</h2></header>${s.projects.filter((p) => !['Proposed', 'Upcoming'].includes(p.status)).map((p) => projRow(p)).join('')}</section>` : ''}
         </div>
       </div>`;
   }
+
+  function projRow(p) { const st = { Proposed: 'Pending', Upcoming: 'Inprogress', Active: 'Current', Completed: 'Done', Lost: 'Expired' }[p.status] || 'Pending';
+    return `<div class="proj prow"><div class="projhead"><div><b>${esc(p.name)}</b> <span class="pill ${st}">${esc(p.status)}</span><br><span class="id">${esc(p.site || '')}${p.roster ? ' - ' + esc(p.roster) : ''}${p.reference ? ' - ' + esc(p.reference) : ''}</span></div><div class="right"><b>${p.start_date ? fmtDate(p.start_date) : 'Date TBC'}</b>${p.end_date ? ` <span class="id">to ${fmtDate(p.end_date)}</span>` : ''}${p.start_date && daysTo(p.start_date) >= 0 ? `<br><span class="id">in ${daysTo(p.start_date)} days</span>` : ''}</div></div>
+      ${p.roles ? `<div class="pline"><span class="k">Who</span>${esc(p.roles)}</div>` : ''}${p.value_note && seesMoney() ? `<div class="pline"><span class="k">Rates</span>${esc(p.value_note)}</div>` : ''}${p.notes ? `<div class="pline note"><span class="k">Notes</span>${esc(p.notes)}</div>` : ''}
+      ${isAdmin() ? `<div class="pacts"><button class="chip faint" data-proj-edit="${p.id}">Edit</button></div>` : ''}</div>`; }
+  function projForm(p) { const isNew = !p.id; const opt = (v) => `<option${p.status === v ? ' selected' : ''}>${v}</option>`;
+    return `<form class="cform projform" data-proj-form="${p.id || ''}" data-client="${esc(p.client_id)}"><h4>${isNew ? 'New project' : 'Edit project'}</h4>
+      <div class="row2"><label>Project<input name="name" required value="${esc(p.name || '')}" placeholder="e.g. Radar technician support"></label><label>Status<select name="status">${['Proposed', 'Upcoming', 'Active', 'Completed', 'Lost'].map(opt).join('')}</select></label></div>
+      <div class="row2"><label>Site<input name="site" value="${esc(p.site || '')}"></label><label>Roster<input name="roster" value="${esc(p.roster || '')}" placeholder="e.g. 15/13"></label></div>
+      <div class="row2"><label>Start<input name="start_date" type="date" value="${esc(p.start_date || '')}"></label><label>End<input name="end_date" type="date" value="${esc(p.end_date || '')}"></label></div>
+      <label>Who<input name="roles" value="${esc(p.roles || '')}" placeholder="People and roles"></label>
+      <div class="row2"><label>Reference<input name="reference" value="${esc(p.reference || '')}" placeholder="Proposal or PO"></label><label>Rates<input name="value_note" value="${esc(p.value_note || '')}" placeholder="e.g. Charge $2,000/day"></label></div>
+      <label>Notes<textarea name="notes" rows="3">${esc(p.notes || '')}</textarea></label>
+      <div class="toolbar"><button class="btn small" type="submit">${isNew ? 'Add project' : 'Save'}</button><button class="btn ghost small" type="button" data-proj-cancel>Cancel</button>${isNew ? '' : '<button class="btn ghost small" type="button" data-proj-del="' + p.id + '">Delete</button>'}</div></form>`; }
+  document.addEventListener('click', async (e) => {
+    const n = e.target.closest('[data-proj-new]'); if (n) { state.projEdit = { client_id: n.dataset.projNew, status: 'Proposed' }; render(); return; }
+    const ed = e.target.closest('[data-proj-edit]'); if (ed) { state.projEdit = { ...(D.projects || []).find((p) => p.id === ed.dataset.projEdit) }; render(); return; }
+    if (e.target.closest('[data-proj-cancel]')) { state.projEdit = null; render(); return; }
+    const dl = e.target.closest('[data-proj-del]'); if (dl) { if (!confirm('Delete this project?')) return; if (state.sb) { const { error } = await state.sb.from('client_projects').delete().eq('id', dl.dataset.projDel); if (error) return toast('Not deleted: ' + error.message); } D.projects = (D.projects || []).filter((p) => p.id !== dl.dataset.projDel); state.projEdit = null; toast('Deleted'); render(); return; }
+  });
+  document.addEventListener('submit', async (e) => { const f = e.target.closest('form[data-proj-form]'); if (!f) return; e.preventDefault(); const fd = new FormData(f); const rec = { client_id: f.dataset.client }; ['name', 'status', 'site', 'roster', 'start_date', 'end_date', 'roles', 'reference', 'value_note', 'notes'].forEach((k) => rec[k] = fd.get(k) || null); const id = f.dataset.projForm;
+    try { if (state.sb) { const q = id ? state.sb.from('client_projects').update(rec).eq('id', id) : state.sb.from('client_projects').insert(rec); const { data, error } = await q.select('*').single(); if (error) throw error; D.projects = [...(D.projects || []).filter((p) => p.id !== data.id), data]; } else { const rowp = { ...rec, id: id || 'p' + Date.now() }; D.projects = [...(D.projects || []).filter((p) => p.id !== rowp.id), rowp]; } state.projEdit = null; toast(id ? 'Saved' : 'Project added'); render(); } catch (err) { toast('Not saved: ' + (err.message || err)); } });
   document.addEventListener('click', (e) => { const o = e.target.closest('[data-client-open]'); if (o && !e.target.closest('[data-worker]')) { state.view = 'clients'; state.clientId = o.dataset.clientOpen; state.worker = null; render(); window.scrollTo(0, 0); } });
   document.addEventListener('submit', async (e) => { const f = e.target.closest('form[data-client-form]'); if (!f) return; e.preventDefault(); const c = (D.clients || []).find((x) => x.id === f.dataset.clientForm); const fd = new FormData(f); const rec = {}; ['contact_name', 'contact_role', 'contact_email', 'contact_phone', 'website', 'notes'].forEach((k) => rec[k] = fd.get(k) || null);
     if (state.sb) { const { error } = await state.sb.from('clients').update(rec).eq('id', c.id); if (error) return toast('Not saved: ' + error.message); } Object.assign(c, rec); toast('Saved'); render(); });
