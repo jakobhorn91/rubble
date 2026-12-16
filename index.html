@@ -510,7 +510,8 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
 .aumap .site { cursor: pointer; } .aumap .site .halo { fill: var(--brand); opacity: .10; transition: opacity var(--t) var(--ease); } .aumap .site:hover .halo { opacity: .22; }
 .aumap .site .pin { fill: var(--brand); stroke: #fff; stroke-width: 2.5; } .aumap .site.idle .pin { fill: var(--brand-soft); }
 .aumap .site .n { fill: #fff; font: 600 12px var(--font); text-anchor: middle; pointer-events: none; }
-.aumap .site .lbl { fill: var(--fg); font: 600 13px var(--font); paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+.aumap .site .lbl { fill: var(--fg); font: 600 13px var(--font); paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; cursor: pointer; } .aumap .site .lbl:hover { fill: var(--brand-ink); } .aumap .lbl .sub { fill: var(--muted); font-weight: 500; } .aumap .town { fill: var(--faint); font: 500 11px var(--font); paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+.aumap .land { fill: #FCFBFE; }
 .rh.cl { grid-template-columns: 72px 220px 1fr .8fr 1fr .8fr auto; cursor: pointer; align-items: center; }
 .rh .ph.logo { background: #fff; box-shadow: inset 0 0 0 1px var(--line); color: var(--brand-ink); font-size: 18px; } .rh .ph.logo img { object-fit: contain; padding: 6px; background: #fff; }
 .xhead .ava.logo { background: #fff; box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; position: relative; } .xhead .ava.logo img { width: 100%; height: 100%; object-fit: contain; padding: 6px; }
@@ -1388,10 +1389,17 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
   function renderClients() {
     const clients = (D.clients || []).filter((c) => c.name !== 'Internal').map((c) => ({ c, s: clientStats(c) })).sort((a, b) => b.s.ws.length - a.s.ws.length || a.c.name.localeCompare(b.c.name));
     const dots = siteDots();
-    const dot = (d, i) => { const x = projX(d.lng), y = projY(d.lat); const n = d.ws.length; const on = d.ws.filter(onSiteToday).length; const r = n ? 9 + Math.min(n, 8) * 1.5 : 6;
-      return `<g class="site${n ? '' : ' idle'}" data-client-open="${esc(d.client.id)}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><title>${esc(d.client.name)} - ${esc(d.sites[0])}${d.town ? ' (' + esc(d.town) + ')' : ''}: ${n} deployed, ${on} on site today</title><circle class="halo" r="${r + 10}"/><circle class="pin" r="${r}"/>${n ? `<text class="n" dy="4">${n}</text>` : ''}<text class="lbl" x="${r + 8}" dy="4">${esc(d.client.name)}</text></g>`; };
+    // cluster pins that would sit on top of each other (Cloncurry and Mount Isa are 100 km apart; one pin each would overlap)
+    const pts = dots.map((d) => ({ ...d, x: projX(d.lng), y: projY(d.lat) }));
+    const clusters = []; pts.forEach((pt) => { const c = clusters.find((k) => Math.hypot(k.x - pt.x, k.y - pt.y) < 34); if (c) { c.items.push(pt); c.x = (c.x * (c.items.length - 1) + pt.x) / c.items.length; c.y = (c.y * (c.items.length - 1) + pt.y) / c.items.length; } else clusters.push({ x: pt.x, y: pt.y, items: [pt] }); });
+    const pin = (k) => { const byClient = {}; k.items.forEach((it) => { const b = (byClient[it.client.name] = byClient[it.client.name] || { client: it.client, ws: [], towns: new Set() }); it.ws.forEach((w) => { if (!b.ws.includes(w)) b.ws.push(w); }); if (it.town) b.towns.add(it.town); });
+      const rows = Object.values(byClient).sort((a, b) => b.ws.length - a.ws.length); const n = rows.reduce((t, r) => t + r.ws.length, 0); const r = n ? 10 + Math.min(n, 10) * 1.4 : 6;
+      const town = [...new Set(k.items.map((i) => i.town).filter(Boolean))].map((t) => t.split(',')[0]).join(' / ');
+      const lines = rows.map((row, i) => `<text class="lbl" data-client-open="${esc(row.client.id)}" x="${(r + 9).toFixed(0)}" y="${((i - (rows.length - 1) / 2) * 17 + 4).toFixed(0)}">${esc(row.client.name)}<tspan class="sub"> ${row.ws.length}</tspan></text>`).join('');
+      const single = rows.length === 1 ? ` data-client-open="${esc(rows[0].client.id)}"` : '';
+      return `<g class="site${n ? '' : ' idle'}" transform="translate(${k.x.toFixed(1)} ${k.y.toFixed(1)})"><title>${esc(town)}: ${rows.map((x) => x.client.name + ' ' + x.ws.length).join(', ')}</title><circle class="halo" r="${r + 10}"${single}/><circle class="pin" r="${r}"${single}/>${n ? `<text class="n" dy="4"${single}>${n}</text>` : ''}${lines}${rows.length > 1 && town ? `<text class="town" x="${(r + 9).toFixed(0)}" y="${(((rows.length - 1) / 2) * 17 + 20).toFixed(0)}">${esc(town)}</text>` : ''}</g>`; };
     $('#main').innerHTML = `<div class="head"><div><h1>Clients</h1><p class="sub">${clients.length} clients, ${live().filter((w) => w.deployment?.client && w.deployment.client !== 'Internal').length} people deployed across ${dots.filter((d) => d.ws.length).length} sites.</p></div></div>
-      <section class="xcard mapcard"><svg viewBox="${projX(129).toFixed(0)} ${projY(-11).toFixed(0)} ${(AU_PROJ.W - projX(129)).toFixed(0)} ${(projY(-40) - projY(-11)).toFixed(0)}" class="aumap" role="img" aria-label="Map of ROCKFORCE client sites"><path class="land" d="${AU_PATH}"/>${dots.map(dot).join('')}</svg></section>
+      <section class="xcard mapcard"><svg viewBox="${projX(129).toFixed(0)} ${projY(-11).toFixed(0)} ${(AU_PROJ.W - projX(129)).toFixed(0)} ${(projY(-40) - projY(-11)).toFixed(0)}" class="aumap" role="img" aria-label="Map of ROCKFORCE client sites"><path class="land" d="${AU_PATH}"/>${clusters.map(pin).join('')}</svg></section>
       <div class="rhlist clist">${clients.map(({ c, s }) => `<div class="rh cl" data-client-open="${esc(c.id)}">
         <div class="ph logo">${c.logo_path && state.pUrls[c.logo_path] ? `<img src="${state.pUrls[c.logo_path]}" alt="">` : `<span>${cInitials(c.name)}</span>`}</div>
         <div class="who"><b>${esc(c.name)}</b><span class="id">${s.sites.join(', ') || 'No current site'}</span></div>
