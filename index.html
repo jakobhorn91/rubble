@@ -484,6 +484,24 @@ a.lnk { color: var(--link); font-weight: 500; cursor: pointer; } a.lnk:hover { t
 table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-weight: 600; padding: 10px 20px 8px; }
 .back { margin-bottom: 4px; }
 @media (max-width: 1000px) { .xcontact { grid-template-columns: 1fr; } }
+
+/* ---------- People page (Red Hot layout) */
+.rh.pr { grid-template-columns: 72px 220px 120px 1.3fr 1fr 1fr auto; }
+.rh.pr .ph { position: relative; } .rh.pr .ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.rh.pr .ph .phup { position: absolute; right: -2px; bottom: -2px; width: 22px; height: 22px; border-radius: 50%; background: var(--brand); color: #fff; display: grid; place-items: center; font-size: 15px; line-height: 1; cursor: pointer; border: 2px solid #fff; opacity: 0; transition: opacity var(--t) var(--ease); }
+.rh.pr:hover .ph .phup { opacity: 1; }
+.rh.pr .who b a.lnk { color: var(--fg); font-weight: 600; } .rh.pr .who b a.lnk:hover { color: var(--brand-ink); }
+.rh.pr .f b.bad { color: var(--bad); } .rh.pr .f b.warn { color: var(--warn); }
+.rh.pr .notes textarea { width: 100%; font: inherit; font-size: 13px; padding: 8px; border: 1px solid var(--line); border-radius: 4px; margin: 6px 0; resize: vertical; }
+.rh.pr .docs { display: grid; gap: 6px; justify-items: end; align-content: start; }
+.rh.pr.open .chip svg { transform: rotate(180deg); } .chip svg { transition: transform var(--t) var(--ease); }
+.pdetail { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; padding: 16px 18px 6px; margin-top: 4px; border-top: 1px dashed var(--line); animation: palin 140ms var(--ease); }
+.pdetail h4 { font-size: 12px; font-weight: 600; color: var(--faint); margin: 0 0 8px; letter-spacing: .02em; }
+.pdetail dl { margin: 0; } .pdetail dt { font-size: 12.5px; } .pdetail dd { font-size: 13px; }
+.medform { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; } .medform label { display: grid; gap: 3px; font-size: 11.5px; color: var(--muted); } .medform input { font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; } .medform button { grid-column: 1 / -1; justify-self: start; }
+.doclist { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; font-size: 13px; } .doclist .x { border: 0; background: none; color: var(--faint); cursor: pointer; font-size: 15px; } .doclist .x:hover { color: var(--bad); }
+.docform { display: grid; grid-template-columns: 1fr; gap: 6px; } .docform select, .docform input { font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: #fff; } .docform button { justify-self: start; }
+@media (max-width: 1100px) { .rh.pr { grid-template-columns: 56px 1fr 1fr; } .pdetail { grid-template-columns: 1fr; } }
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="rubble-mark" viewBox="150 80 4500 1070"><g fill="currentColor">
@@ -628,6 +646,8 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
     const tss = await fetchAll(() => sb.from('timesheets').select('*, workers(rf_id)').order('month').order('worker_id'));
     const { data: fls } = await sb.from('flights').select('*, workers(rf_id)');
     const { data: rh } = await sb.from('red_hot').select('*').neq('status', 'Removed').order('category').order('sort_order').order('full_name');
+    const { data: extra } = await sb.from('v_worker_overview_extra').select('*');
+    const docs = await fetchAll(() => sb.from('worker_documents').select('*').order('uploaded_at', { ascending: false }).order('id'));
     const { data: nextDeps } = await sb.from('deployments').select('*, workers(rf_id), clients(name), sites(name)').eq('is_current', false).gte('start_date', new Date().toISOString().slice(0, 10));
     const ST = { 'Done': 'Done', 'In progress': 'In progress', 'Not started': 'Not started', 'N/A': 'N/A' };
     return {
@@ -656,7 +676,11 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
           start_date: r.deployment_start, finish_expected: r.finish_expected, status: r.deployment_status, notes: r.deployment_notes },
         travel: r.travel || null,
         compliance: { rshq_required: r.rshq_required, rshq_last_done: r.rshq_last_done, rshq_next_due: r.rshq_next_due, ceis_issued_at: r.ceis_issued_at, travel_plan: r.travel_plan || null,
-          right_to_work: r.right_to_work, status: r.compliance_status },
+          right_to_work: r.right_to_work, status: r.compliance_status,
+          ...(() => { const x = (extra || []).find((e) => e.id === r.id) || {}; return { medical_type: x.medical_type, medical_done: x.medical_done, medical_expires: x.medical_expires, medical_note: x.medical_note }; })() },
+        photo_path: ((extra || []).find((e) => e.id === r.id) || {}).photo_path || null,
+        notes: ((extra || []).find((e) => e.id === r.id) || {}).worker_notes || null,
+        documents: (docs || []).filter((x) => x.worker_id === r.id),
         next_deployment: (() => { const n = (nextDeps || []).find((x) => x.workers?.rf_id === r.rf_id); return n ? { al_reference: n.al_reference, client: n.clients?.name, site: n.sites?.name, position: n.position, roster_on: n.roster_on, roster_off: n.roster_off, day_rate: n.day_rate, start_date: n.start_date, finish_expected: n.finish_expected, status: n.status } : null; })(),
       })),
     };
@@ -821,7 +845,7 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
   function addMonths(d, n) { const x = new Date(d + 'T00:00:00'); x.setMonth(x.getMonth() + n); return x.toISOString().slice(0, 10); }
 
   // ---------------------------------------------------------------- nav
-  const VIEWS = [['dashboard', 'Dashboard'], ['workers', 'Workers'], ['contracts', 'Contracts'], ['compliance', 'Compliance'], ['onboarding', 'Onboarding'], ['roster', 'Roster'], ['timesheets', 'Timesheets'], ['whs', 'WHS'], ['money', 'Invoices & POs'], ['archive', 'Archive'], ['recruitment', 'Recruitment'], ['checks', 'Checks']];
+  const VIEWS = [['dashboard', 'Dashboard'], ['workers', 'People'], ['contracts', 'Contracts'], ['compliance', 'Compliance'], ['onboarding', 'Onboarding'], ['roster', 'Roster'], ['timesheets', 'Timesheets'], ['whs', 'WHS'], ['money', 'Invoices & POs'], ['archive', 'Archive'], ['recruitment', 'Recruitment'], ['checks', 'Checks']];
   const D = state.data;
   const byRf = (rf) => W.find((w) => w.rf_id === rf);
   const nameOf = (rf, fallback) => byRf(rf)?.full_name || fallback || '-';
@@ -1125,11 +1149,64 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
     return `<div class="tablewrap"><table><thead><tr>${head}</tr></thead><tbody>${rows.map(row).join('')}</tbody></table></div>`;
   }
 
+  state.pOpen = state.pOpen || {};
+  state.pDetail = state.pDetail || {};
+  state.pUrls = state.pUrls || {};
+  async function pUrl(path) { if (!path) return ''; if (state.pUrls[path]) return state.pUrls[path]; if (!state.sb) return path; const { data } = await state.sb.storage.from('people').createSignedUrl(path, 3600); const u = data?.signedUrl || ''; state.pUrls[path] = u; return u; }
+  const pInitials = (n) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join('');
+  const DOC_KINDS = ['Contract', 'Assignment letter', 'Personal details form', 'Medical', 'Licence', 'Ticket', 'Induction', 'Resume', 'Other'];
   function renderWorkers() {
     if (!['Active', 'Pending', 'all'].includes(state.status)) state.status = 'Active';
-    $('#main').innerHTML = `<h1>Workers</h1><p class="sub">One record per person. RF-W numbers are never reused.</p>
-      ${toolbar([['Active', 'Active'], ['Pending', 'Pending'], ['all', 'All live']])}<div id="list">${table(filtered(), 'workers')}</div>`;
+    const rows = filtered();
+    const groups = {}; rows.forEach((w) => { const g = w.deployment?.client || (w.status === 'Pending' ? 'Starting soon' : 'No deployment'); (groups[g] = groups[g] || []).push(w); });
+    const order = Object.keys(groups).sort((a, b) => (a === 'Internal' ? 1 : 0) - (b === 'Internal' ? 1 : 0) || a.localeCompare(b));
+    const t = today.toISOString().slice(0, 10);
+    const expiry = (w) => { const d = w.deployment || {}; const fin = d.finish_expected; if (!fin) return '<span class="id">Ongoing</span>'; const dd = daysTo(fin); return `<b class="${dd < 0 ? 'bad' : dd <= 30 ? 'warn' : ''}">${fmtDate(fin)}</b><br><span class="id">${dd < 0 ? Math.abs(dd) + ' days past' : dd + ' days left'}${d.status === 'AL needed' ? ' - AL needed' : ''}</span>`; };
+    const row = (w) => { const d = w.deployment || {}, c = w.contract || {}, cp = w.compliance || {}; const open = !!state.pDetail[w.rf_id];
+      const expShort = (x) => x ? (daysTo(x) < 0 ? `<span class="pill Expired">Expired ${fmtDate(x)}</span>` : daysTo(x) <= 60 ? `<span class="pill Pending">Expires ${fmtDate(x)}</span>` : `<span class="pill Active">To ${fmtDate(x)}</span>`) : '<span class="id">Not on file</span>';
+      return `<div class="rh pr${open ? ' open' : ''}" data-rf="${w.rf_id}">
+      <div class="ph">${w.photo_path && state.pUrls[w.photo_path] ? `<img src="${state.pUrls[w.photo_path]}" alt="">` : `<span>${pInitials(w.full_name)}</span>`}${isAdmin() ? `<label class="phup" title="Change photo"><input type="file" accept="image/*" data-photo="${w.rf_id}" hidden>+</label>` : ''}</div>
+      <div class="who"><span class="id">${w.rf_id}</span><b><a class="lnk" data-worker="${w.rf_id}">${esc(w.full_name)}</a></b><span class="id">${esc(w.role_title || '')}</span><span class="contact">${w.phone ? `<a href="tel:${esc(w.phone)}">${esc(w.phone)}</a>` : ''}${w.email ? `<a href="mailto:${esc(w.email)}">${esc(w.email)}</a>` : ''}</span></div>
+      <div class="f"><span class="k">Started</span>${fmtDate(w.start_date)}<br><span class="id">${dash(w.employment_type)}</span></div>
+      <div class="f"><span class="k">Current contract</span>${d.client ? `<b>${esc(d.client)}</b><br><span class="id">${esc(d.site || '')}${d.position ? ' - ' + esc(d.position) : ''}</span>` : '<i>No deployment</i>'}${d.al_reference ? `<br><span class="id">${esc(d.al_reference)}</span>` : ''}</div>
+      <div class="f"><span class="k">Contract expiring</span>${expiry(w)}</div>
+      <div class="f notes"><span class="k">Notes</span><details${w.notes ? '' : ' class="none"'}><summary>${w.notes ? 'Notes' : 'Add a note'}</summary><div>${isAdmin() ? `<textarea data-note="${w.rf_id}" rows="4" placeholder="Anything worth remembering about ${esc(w.full_name.split(' ')[0])}">${esc(w.notes || '')}</textarea><button class="btn ghost small" data-save-note="${w.rf_id}">Save</button>` : esc(w.notes || 'No notes.')}</div></details></div>
+      <div class="docs"><button class="chip" data-pdetail="${w.rf_id}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m4 6 4 4 4-4"/></svg>Details</button><span class="pill ${cls(cp.status)}">${dash(cp.status)}</span></div>
+      ${open ? `<div class="pdetail">
+        <div class="pcol"><h4>Compliance</h4><dl>
+          <dt>RSHQ surveillance</dt><dd>${cp.rshq_required ? (cp.rshq_last_done ? `${fmtDate(cp.rshq_last_done)} <span class="id">next ${fmtDate(cp.rshq_next_due || addYears(cp.rshq_last_done, 5))}</span>` : '<span class="pill Pending">Required, not on file</span>') : '<span class="id">Not required</span>'}</dd>
+          <dt>CEIS issued</dt><dd>${cp.ceis_issued_at ? fmtDate(cp.ceis_issued_at) : '-'}</dd>
+          <dt>Right to work</dt><dd>${dash(cp.right_to_work)}</dd>
+          <dt>Contract</dt><dd>${c.reference ? esc(c.reference) + (c.docusign_completed_at ? ' <span class="id">signed ' + fmtDate(String(c.docusign_completed_at).slice(0, 10)) + '</span>' : '') : '<span class="pill Pending">None</span>'}</dd>
+        </dl></div>
+        <div class="pcol"><h4>Medicals</h4>${isAdmin() ? `<form class="medform" data-med="${w.rf_id}"><label>Type<input name="medical_type" value="${esc(cp.medical_type || '')}" placeholder="e.g. Coal Board"></label><label>Done<input name="medical_done" type="date" value="${esc(cp.medical_done || '')}"></label><label>Expires<input name="medical_expires" type="date" value="${esc(cp.medical_expires || '')}"></label><label>Note<input name="medical_note" value="${esc(cp.medical_note || '')}"></label><button class="btn ghost small" type="submit">Save</button></form>` : ''}<div class="medsum">${expShort(cp.medical_expires)}${cp.medical_type ? ` <span class="id">${esc(cp.medical_type)}</span>` : ''}</div><p class="id" style="margin:8px 0 0">Expiry dates only. The medical itself stays in the employee folder.</p></div>
+        <div class="pcol"><h4>Documents</h4>${(w.documents || []).length ? `<ul class="doclist">${w.documents.map((x) => `<li><a class="lnk" data-popen="${esc(x.path)}">${esc(x.name)}</a> <span class="id">${esc(x.kind)}${x.expires_on ? ', expires ' + fmtDate(x.expires_on) : ''}</span>${isAdmin() ? ` <button class="x" data-pdel="${x.id}" title="Remove">&times;</button>` : ''}</li>`).join('')}</ul>` : '<p class="id">Nothing uploaded yet.</p>'}
+          ${isAdmin() ? `<form class="docform" data-doc="${w.rf_id}"><select name="kind">${DOC_KINDS.map((k) => `<option>${k}</option>`).join('')}</select><input name="file" type="file" accept=".pdf,.doc,.docx,image/*" required><input name="expires_on" type="date" title="Expiry, if any"><button class="btn small" type="submit">Upload</button></form>` : ''}
+          <p class="id" style="margin:8px 0 0">Signed contracts and ALs still arrive from DocuSign; this is for licences, tickets, medicals and anything emailed in.</p></div>
+      </div>` : ''}
+    </div>`; };
+    const section = (g) => { const list = groups[g].sort((a, b) => a.full_name.localeCompare(b.full_name)); const open = state.pOpen[g] !== false;
+      return `<section class="xcard rhsec${open ? ' open' : ''}"><header class="rhhead" data-ptoggle="${esc(g)}"><h2>${esc(g)}<span class="cnt">${list.length}</span></h2><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m4 6 4 4 4-4"/></svg></header>${open ? list.map(row).join('') : ''}</section>`; };
+    $('#main').innerHTML = `<div class="head"><div><h1>People</h1><p class="sub">${rows.length} on the books. One record per person; RF-W numbers are never reused.</p></div><div class="actions-r"><button class="btn ghost" data-goto="onboarding">Onboarding</button></div></div>
+      ${toolbar([['Active', 'Active'], ['Pending', 'Pending'], ['all', 'All live']])}<div id="list" class="rhlist">${order.map(section).join('')}</div>`;
+    rows.filter((w) => w.photo_path && !state.pUrls[w.photo_path]).forEach(async (w) => { const u = await pUrl(w.photo_path); const el = document.querySelector(`.pr[data-rf="${w.rf_id}"] .ph`); if (u && el) el.insertAdjacentHTML('afterbegin', `<img src="${u}" alt="">`); });
   }
+  async function pUpload(file, rf, kind) { const w = byRf(rf); const ext = (file.name.split('.').pop() || 'bin').toLowerCase(); const path = `${w.id}/${kind}-${Date.now()}.${ext}`; const { error } = await state.sb.storage.from('people').upload(path, file, { contentType: file.type || undefined, upsert: true }); if (error) throw error; return path; }
+  document.addEventListener('click', async (e) => {
+    const tg = e.target.closest('[data-ptoggle]'); if (tg) { const g = tg.dataset.ptoggle; state.pOpen[g] = state.pOpen[g] === false; render(); return; }
+    const dt = e.target.closest('[data-pdetail]'); if (dt) { const rf = dt.dataset.pdetail; state.pDetail[rf] = !state.pDetail[rf]; render(); return; }
+    const sn = e.target.closest('[data-save-note]'); if (sn) { const rf = sn.dataset.saveNote; const w = byRf(rf); const val = document.querySelector(`textarea[data-note="${rf}"]`).value; if (state.sb) { const { error } = await state.sb.from('workers').update({ notes: val || null }).eq('id', w.id); if (error) return toast('Not saved: ' + error.message); } w.notes = val || null; toast('Note saved'); render(); return; }
+    const op = e.target.closest('[data-popen]'); if (op) { const u = await pUrl(op.dataset.popen); if (u) window.open(u, '_blank'); return; }
+    const dl = e.target.closest('[data-pdel]'); if (dl) { if (!confirm('Remove this document from RUBBLE? The file is deleted from the private bucket.')) return; const id = dl.dataset.pdel; const w = live().find((x) => (x.documents || []).some((d) => d.id === id)); const doc = w.documents.find((d) => d.id === id); if (state.sb) { await state.sb.storage.from('people').remove([doc.path]); const { error } = await state.sb.from('worker_documents').delete().eq('id', id); if (error) return toast('Not removed: ' + error.message); } w.documents = w.documents.filter((d) => d.id !== id); toast('Removed'); render(); return; }
+  });
+  document.addEventListener('change', async (e) => {
+    const ph = e.target.closest('input[data-photo]'); if (ph && ph.files[0]) { const rf = ph.dataset.photo; const w = byRf(rf); try { if (state.sb) { const path = await pUpload(ph.files[0], rf, 'photo'); const { error } = await state.sb.from('workers').update({ photo_path: path }).eq('id', w.id); if (error) throw error; w.photo_path = path; } else { const u = URL.createObjectURL(ph.files[0]); w.photo_path = u; state.pUrls[u] = u; } toast('Photo updated'); render(); } catch (err) { toast('Photo not saved: ' + (err.message || err)); } }
+  });
+  document.addEventListener('submit', async (e) => {
+    const mf = e.target.closest('form[data-med]'); if (mf) { e.preventDefault(); const rf = mf.dataset.med; const w = byRf(rf); const fd = new FormData(mf); const rec = {}; ['medical_type', 'medical_done', 'medical_expires', 'medical_note'].forEach((k) => rec[k] = fd.get(k) || null); if (state.sb) { const { error } = await state.sb.from('compliance').upsert({ worker_id: w.id, ...rec }, { onConflict: 'worker_id' }); if (error) return toast('Not saved: ' + error.message); } Object.assign(w.compliance, rec); toast('Medical saved'); render(); return; }
+    const df = e.target.closest('form[data-doc]'); if (df) { e.preventDefault(); const rf = df.dataset.doc; const w = byRf(rf); const fd = new FormData(df); const file = fd.get('file'); if (!file || !file.size) return; const kind = fd.get('kind'); const expires_on = fd.get('expires_on') || null;
+      try { if (state.sb) { const path = await pUpload(file, rf, kind.toLowerCase().replace(/\W+/g, '-')); const { data, error } = await state.sb.from('worker_documents').insert({ worker_id: w.id, kind, name: file.name, path, expires_on }).select('*').single(); if (error) throw error; w.documents = [data, ...(w.documents || [])]; } else { const u = URL.createObjectURL(file); state.pUrls[u] = u; w.documents = [{ id: 'd' + Date.now(), kind, name: file.name, path: u, expires_on }, ...(w.documents || [])]; } toast('Uploaded ' + file.name); render(); } catch (err) { toast('Upload failed: ' + (err.message || err)); } return; }
+  });
   function renderContracts() {
     if (!['Current', 'AL needed', 'In DocuSign', 'Finished', 'finishing', 'all'].includes(state.status)) state.status = 'all';
     $('#main').innerHTML = `<h1>Contracts and deployments</h1><p class="sub">Contract = signed employment contract. AL = current assignment letter. A row only becomes Current when the DocuSign completed event is in.</p>
