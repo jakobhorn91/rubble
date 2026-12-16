@@ -526,6 +526,12 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
 .prow .pline { display: grid; grid-template-columns: 56px 1fr; gap: 10px; font-size: 13px; margin: 4px 0; } .prow .pline .k { font-size: 11.5px; font-weight: 600; color: var(--faint); padding-top: 2px; } .prow .pline.note { color: var(--muted); white-space: pre-wrap; }
 .prow .pacts { margin: 6px 0 4px; } .prow .right { text-align: right; }
 .projform { margin: 12px 20px 18px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); } .projform h4 { margin: 0 0 4px; font-size: 13px; } .projform .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .projform select { font: inherit; font-size: 13px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 4px; background: #fff; } .projform .toolbar { margin: 4px 0 0; }
+
+.mapcard { position: relative; } .aumap { cursor: grab; touch-action: none; } .aumap:active { cursor: grabbing; }
+.mapzoom { position: absolute; top: 14px; right: 14px; display: flex; gap: 4px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 4px; box-shadow: var(--shadow); }
+.mapzoom button { width: 30px; height: 30px; border: 0; background: none; font: 600 16px var(--font); color: var(--brand-ink); border-radius: 4px; cursor: pointer; } .mapzoom button:hover { background: var(--brand-tint); } .mapzoom button[data-zoom=reset] { width: auto; padding: 0 10px; font-size: 12px; }
+.mapzoom .lvl { font-size: 12px; color: var(--muted); min-width: 32px; text-align: center; }
+.maphint { margin: 6px 12px 10px; }
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="rubble-mark" viewBox="150 80 4500 1070"><g fill="currentColor">
@@ -1393,20 +1399,27 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
       out.push({ key, client: c, sites: [st.name], town: st.town, lat: +st.lat, lng: +st.lng, ws: [...ws] }); });
     return out;
   }
-  function renderClients() {
-    const clients = (D.clients || []).filter((c) => c.name !== 'Internal').map((c) => ({ c, s: clientStats(c) })).sort((a, b) => b.s.ws.length - a.s.ws.length || b.s.pipeline.length - a.s.pipeline.length || a.c.name.localeCompare(b.c.name));
-    const dots = siteDots();
+  const MAP_BASE = () => ({ x: projX(129), y: projY(-11), w: AU_PROJ.W - projX(129), h: projY(-40) - projY(-11) });
+  const zoomScale = () => { const b = MAP_BASE(); const v = state.mapView || b; return v.w / b.w; };
+  function mapPins() {
     // cluster pins that would sit on top of each other (Cloncurry and Mount Isa are 100 km apart; one pin each would overlap)
-    const pts = dots.map((d) => ({ ...d, x: projX(d.lng), y: projY(d.lat) }));
-    const clusters = []; pts.forEach((pt) => { const c = clusters.find((k) => Math.hypot(k.x - pt.x, k.y - pt.y) < 34); if (c) { c.items.push(pt); c.x = (c.x * (c.items.length - 1) + pt.x) / c.items.length; c.y = (c.y * (c.items.length - 1) + pt.y) / c.items.length; } else clusters.push({ x: pt.x, y: pt.y, items: [pt] }); });
+    const dots = siteDots(); const pts = dots.map((d) => ({ ...d, x: projX(d.lng), y: projY(d.lat) }));
+    const clusters = []; pts.forEach((pt) => { const c = clusters.find((k) => Math.hypot(k.x - pt.x, k.y - pt.y) < 34 * zoomScale()); if (c) { c.items.push(pt); c.x = (c.x * (c.items.length - 1) + pt.x) / c.items.length; c.y = (c.y * (c.items.length - 1) + pt.y) / c.items.length; } else clusters.push({ x: pt.x, y: pt.y, items: [pt] }); });
     const pin = (k) => { const byClient = {}; k.items.forEach((it) => { const b = (byClient[it.client.name] = byClient[it.client.name] || { client: it.client, ws: [], towns: new Set() }); it.ws.forEach((w) => { if (!b.ws.includes(w)) b.ws.push(w); }); if (it.town) b.towns.add(it.town); });
       const rows = Object.values(byClient).sort((a, b) => b.ws.length - a.ws.length); const n = rows.reduce((t, r) => t + r.ws.length, 0); const r = n ? 10 + Math.min(n, 10) * 1.4 : 6;
       const town = [...new Set(k.items.map((i) => i.town).filter(Boolean))].map((t) => t.split(',')[0]).join(' / ');
       const lines = rows.map((row, i) => `<text class="lbl" data-client-open="${esc(row.client.id)}" x="${(r + 9).toFixed(0)}" y="${((i - (rows.length - 1) / 2) * 17 + 4).toFixed(0)}">${esc(row.client.name)}<tspan class="sub"> ${row.ws.length}</tspan></text>`).join('');
       const single = rows.length === 1 ? ` data-client-open="${esc(rows[0].client.id)}"` : '';
-      return `<g class="site${n ? '' : ' idle'}" transform="translate(${k.x.toFixed(1)} ${k.y.toFixed(1)})"><title>${esc(town)}: ${rows.map((x) => x.client.name + ' ' + x.ws.length).join(', ')}</title><circle class="halo" r="${r + 10}"${single}/><circle class="pin" r="${r}"${single}/>${n ? `<text class="n" dy="4"${single}>${n}</text>` : ''}${lines}${rows.length > 1 && town ? `<text class="town" x="${(r + 9).toFixed(0)}" y="${(((rows.length - 1) / 2) * 17 + 20).toFixed(0)}">${esc(town)}</text>` : ''}</g>`; };
+      return `<g class="site${n ? '' : ' idle'}" transform="translate(${k.x.toFixed(1)} ${k.y.toFixed(1)}) scale(${zoomScale().toFixed(3)})"><title>${esc(town)}: ${rows.map((x) => x.client.name + ' ' + x.ws.length).join(', ')}</title><circle class="halo" r="${r + 10}"${single}/><circle class="pin" r="${r}"${single}/>${n ? `<text class="n" dy="4"${single}>${n}</text>` : ''}${lines}${rows.length > 1 && town ? `<text class="town" x="${(r + 9).toFixed(0)}" y="${(((rows.length - 1) / 2) * 17 + 20).toFixed(0)}">${esc(town)}</text>` : ''}</g>`; };
+    const sc = zoomScale(); return `<g style="--sc:${sc}">${clusters.map(pin).join('')}</g>`;
+  }
+  function drawMap() { const svg = document.querySelector('.aumap'); if (!svg) return; const v = state.mapView || MAP_BASE(); svg.setAttribute('viewBox', `${v.x.toFixed(1)} ${v.y.toFixed(1)} ${v.w.toFixed(1)} ${v.h.toFixed(1)}`); const g = svg.querySelector('#pins'); if (g) g.innerHTML = mapPins(); const sc = zoomScale(); svg.style.setProperty('--sc', sc); const z = document.querySelector('.mapzoom .lvl'); if (z) z.textContent = Math.round(1 / sc * 10) / 10 + 'x'; }
+  function zoomMap(factor, cx, cy) { const b = MAP_BASE(); const v = { ...(state.mapView || b) }; const nw = Math.max(b.w / 12, Math.min(b.w, v.w * factor)); const nh = nw * (b.h / b.w); const fx = cx == null ? 0.5 : (cx - v.x) / v.w, fy = cy == null ? 0.5 : (cy - v.y) / v.h; v.x = v.x + (v.w - nw) * fx; v.y = v.y + (v.h - nh) * fy; v.w = nw; v.h = nh; state.mapView = v; drawMap(); }
+  function renderClients() {
+    const clients = (D.clients || []).filter((c) => c.name !== 'Internal').map((c) => ({ c, s: clientStats(c) })).sort((a, b) => b.s.ws.length - a.s.ws.length || b.s.pipeline.length - a.s.pipeline.length || a.c.name.localeCompare(b.c.name));
+    const dots = siteDots();
     $('#main').innerHTML = `<div class="head"><div><h1>Clients</h1><p class="sub">${clients.length} clients, ${live().filter((w) => w.deployment?.client && w.deployment.client !== 'Internal').length} people deployed across ${dots.filter((d) => d.ws.length).length} sites.</p></div></div>
-      <section class="xcard mapcard"><svg viewBox="${projX(129).toFixed(0)} ${projY(-11).toFixed(0)} ${(AU_PROJ.W - projX(129)).toFixed(0)} ${(projY(-40) - projY(-11)).toFixed(0)}" class="aumap" role="img" aria-label="Map of ROCKFORCE client sites"><path class="land" d="${AU_PATH}"/>${clusters.map(pin).join('')}</svg></section>
+      <section class="xcard mapcard"><svg class="aumap" role="img" aria-label="Map of ROCKFORCE client sites"><path class="land" d="${AU_PATH}"/><g id="pins"></g></svg><div class="mapzoom"><button type="button" data-zoom="in" title="Zoom in">+</button><span class="lvl">1x</span><button type="button" data-zoom="out" title="Zoom out">&minus;</button><button type="button" data-zoom="reset" title="Reset">Reset</button></div><p class="id maphint">Scroll to zoom, drag to move. Zoom in on Cloncurry and Mount Isa to separate the sites.</p></section>
       <div class="rhlist clist">${clients.map(({ c, s }) => `<div class="rh cl" data-client-open="${esc(c.id)}">
         <div class="ph logo">${c.logo_path && state.pUrls[c.logo_path] ? `<img src="${state.pUrls[c.logo_path]}" alt="">` : `<span>${cInitials(c.name)}</span>`}</div>
         <div class="who"><b>${esc(c.name)}</b><span class="id">${s.sites.join(', ') || 'No current site'}</span></div>
@@ -1415,9 +1428,19 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
         <div class="f"><span class="k">Upcoming</span>${(s.upcoming.length + s.pipeline.length) ? `<b>${s.upcoming.length + s.pipeline.length}</b><br><span class="id">${[...s.upcoming.map((w) => w.full_name.split(' ')[0]), ...s.pipeline.map((p) => p.name)].slice(0, 3).join(', ')}</span>` : '<i>-</i>'}</div>
         ${seesMoney() ? `<div class="f"><span class="k">Open POs</span>${s.pos.length ? `<b>${s.pos.length}</b><br><span class="id">${money2(s.pos.reduce((t, p) => t + Math.max(0, p.remaining || 0), 0))} left</span>` : '<i>-</i>'}</div>` : '<div></div>'}
         <div class="docs"><span class="chip">Open</span></div></div>`).join('')}</div>`;
+    drawMap();
     const need = [...new Set([...(D.clients || []).map((c) => c.logo_path)].filter((pth) => pth && !state.pUrls[pth]))];
     need.forEach(async (pth) => { const u = await pUrl(pth); if (u) render(); });
   }
+
+  document.addEventListener('click', (e) => { const z = e.target.closest('[data-zoom]'); if (!z) return; if (z.dataset.zoom === 'reset') { state.mapView = null; drawMap(); return; } zoomMap(z.dataset.zoom === 'in' ? 0.6 : 1 / 0.6); });
+  document.addEventListener('wheel', (e) => { const svg = e.target.closest('.aumap'); if (!svg) return; e.preventDefault(); const pt = svgPoint(svg, e.clientX, e.clientY); zoomMap(e.deltaY > 0 ? 1.15 : 1 / 1.15, pt.x, pt.y); }, { passive: false });
+  function svgPoint(svg, cx, cy) { const r = svg.getBoundingClientRect(); const v = state.mapView || MAP_BASE(); return { x: v.x + (cx - r.left) / r.width * v.w, y: v.y + (cy - r.top) / r.height * v.h }; }
+  let mapDrag = null;
+  document.addEventListener('pointerdown', (e) => { const svg = e.target.closest('.aumap'); if (!svg || e.button !== 0) return; const v = state.mapView || MAP_BASE(); mapDrag = { svg, sx: e.clientX, sy: e.clientY, vx: v.x, vy: v.y, moved: false }; });
+  document.addEventListener('pointermove', (e) => { if (!mapDrag) return; const r = mapDrag.svg.getBoundingClientRect(); const v = { ...(state.mapView || MAP_BASE()) }; const dx = (e.clientX - mapDrag.sx) / r.width * v.w, dy = (e.clientY - mapDrag.sy) / r.height * v.h; if (Math.abs(e.clientX - mapDrag.sx) + Math.abs(e.clientY - mapDrag.sy) > 4) mapDrag.moved = true; if (!mapDrag.moved) return; v.x = mapDrag.vx - dx; v.y = mapDrag.vy - dy; state.mapView = v; const svg = mapDrag.svg; svg.setAttribute('viewBox', `${v.x.toFixed(1)} ${v.y.toFixed(1)} ${v.w.toFixed(1)} ${v.h.toFixed(1)}`); });
+  document.addEventListener('pointerup', () => { if (mapDrag && mapDrag.moved) { mapDrag.suppress = true; setTimeout(() => { mapDrag = null; }, 0); } else mapDrag = null; });
+  document.addEventListener('click', (e) => { if (mapDrag && mapDrag.suppress && e.target.closest('.aumap')) { e.stopPropagation(); e.preventDefault(); } }, true);
   function renderClient(id) {
     const c = (D.clients || []).find((x) => x.id === id); if (!c) { state.clientId = null; return renderClients(); }
     const s = clientStats(c); const t = ymd(today);
