@@ -623,6 +623,7 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
   const fmtDateTime = (d) => d ? new Date(d).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '-';
   const money = (n) => n == null ? '-' : '$' + Number(n).toLocaleString('en-AU', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
   const today = new Date(); today.setHours(0, 0, 0, 0);
+  const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; // local date, never UTC
   const daysTo = (d) => d ? Math.round((new Date(d + 'T00:00:00') - today) / 86400000) : null;
   const dash = (v) => (v == null || v === '') ? '-' : esc(v);
 
@@ -671,7 +672,7 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
     const { data: cls_ } = await sb.from('clients').select('*').order('name');
     const { data: sts } = await sb.from('sites').select('*').order('name');
     const docs = await fetchAll(() => sb.from('worker_documents').select('*').order('uploaded_at', { ascending: false }).order('id'));
-    const { data: nextDeps } = await sb.from('deployments').select('*, workers(rf_id), clients(name), sites(name)').eq('is_current', false).gte('start_date', new Date().toISOString().slice(0, 10));
+    const { data: nextDeps } = await sb.from('deployments').select('*, workers(rf_id), clients(name), sites(name)').eq('is_current', false).gte('start_date', ymd(new Date()));
     const ST = { 'Done': 'Done', 'In progress': 'In progress', 'Not started': 'Not started', 'N/A': 'N/A' };
     return {
       clients: cls_ || [], sites: sts || [],
@@ -687,7 +688,7 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
       xero_synced: (xi && xi[0]?.synced_at || '').slice(0, 10),
       flights: (fls || []).map((f) => ({ ...f, rf_id: f.workers?.rf_id })),
       timesheets: (tss || []).map((t) => ({ fromDb: true, rf_id: t.workers?.rf_id, month: t.month, days: t.days || {}, notes: t.notes, status: t.status, attestation: t.attestation, supervisor_name: t.supervisor_name, supervisor_sig: t.supervisor_signature, signed_at: t.signed_at, lat: t.signed_lat, lng: t.signed_lng, pdf: null, pdf_path: t.pdf_path })),
-      generated: new Date().toISOString().slice(0, 10),
+      generated: ymd(new Date()),
       settings: Object.fromEntries((settings || []).map((s) => [s.key, s.value])),
       exits: (exits || []).map((e) => ({ ...e, rf_id: e.workers?.rf_id })),
       workers: rows.map((r) => ({
@@ -858,7 +859,7 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
       const r = w.compliance?.rshq_next_due || (w.compliance?.rshq_last_done ? addYears(w.compliance.rshq_last_done, 5) : null);
       const rd = daysTo(r);
       if (w.compliance?.rshq_required && rd != null && rd <= 90) out.push({ kind: 'RSHQ due', who: w, ref: 'Respiratory health surveillance', due: r, days: rd });
-      const tp = w.compliance?.travel_plan; if (tp && tp.status !== 'signed') out.push({ kind: 'DIDO travel plan', who: w, ref: `${tp.status === 'issued' ? 'Issued, awaiting signature' : 'Not yet issued'} - ${tp.route}`, due: tp.issued_on ? addDays(tp.issued_on, 7) : today.toISOString().slice(0, 10), days: tp.issued_on ? daysTo(addDays(tp.issued_on, 7)) : 0 });
+      const tp = w.compliance?.travel_plan; if (tp && tp.status !== 'signed') out.push({ kind: 'DIDO travel plan', who: w, ref: `${tp.status === 'issued' ? 'Issued, awaiting signature' : 'Not yet issued'} - ${tp.route}`, due: tp.issued_on ? addDays(tp.issued_on, 7) : ymd(today), days: tp.issued_on ? daysTo(addDays(tp.issued_on, 7)) : 0 });
     });
     const last = state.data.settings?.last_group_ceis_email;
     if (last && !isHead()) { const next = addMonths(last, 6); const d = daysTo(next); out.push({ kind: 'CEIS group send', who: null, ref: 'All casuals - last sent ' + fmtDate(last), due: next, days: d, always: true }); }
@@ -1095,7 +1096,7 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
     const all = warnings(); const miss = all.filter((w) => w.kind === 'PO value missing'); const rest = all.filter((w) => w.kind !== 'PO value missing');
     const grouped = miss.length ? [{ kind: 'PO values to enter', level: 'warn', ref: miss.length + ' open PO' + (miss.length === 1 ? '' : 's'), who: '', detail: 'Remaining cannot be tracked until the PO value is entered: ' + miss.map((m) => m.ref).join(', ') + '.', goto: 'money' }] : [];
     const pos = seesMoney() ? poTracker().filter((p) => p.status === 'Open' && p.value != null).sort((a, b) => (a.site?.daysLeft ?? 999) - (b.site?.daysLeft ?? 999)).slice(0, 5) : [];
-    const month = today.toISOString().slice(0, 7); const tsDue = live().filter((w) => w.deployment?.client && w.deployment.client !== 'Internal' && D.roster.some((r) => r.rf_id === w.rf_id && r.day.startsWith(month) && ['D', 'N'].includes(r.code))); const tsOut = tsDue.filter((w) => tsFor(w.rf_id, month)?.status !== 'signed').length;
+    const month = ymd(today).slice(0, 7); const tsDue = live().filter((w) => w.deployment?.client && w.deployment.client !== 'Internal' && D.roster.some((r) => r.rf_id === w.rf_id && r.day.startsWith(month) && ['D', 'N'].includes(r.code))); const tsOut = tsDue.filter((w) => tsFor(w.rf_id, month)?.status !== 'signed').length;
     const stat = (n, l, filter, cls = '') => `<button class="stat ${cls}" data-filter='${filter}'><span class="n">${n}</span><span class="l">${l}</span></button>`;
     const card = (title, body, link) => `<section class="xcard"><header><h2>${title}</h2>${link ? `<button class="linkbtn" data-goto="${link[1]}">${link[0]}</button>` : ''}<button class="more" aria-label="More" type="button">&middot;&middot;&middot;</button></header>${body}</section>`;
     $('#main').innerHTML = `
@@ -1185,7 +1186,7 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
     const rows = state.status === 'Inactive' ? W.filter((w) => w.status === 'Inactive').filter((w) => !state.client || w.deployment?.client === state.client).filter((w) => !state.q.trim() || (w.full_name + ' ' + w.rf_id).toLowerCase().includes(state.q.trim().toLowerCase())) : filtered();
     const groups = {}; rows.forEach((w) => { const g = w.status === 'Inactive' ? 'Former' : (w.deployment?.client || (w.status === 'Pending' ? 'Starting soon' : 'No deployment')); (groups[g] = groups[g] || []).push(w); });
     const order = Object.keys(groups).sort((a, b) => (a === 'Internal' ? 1 : 0) - (b === 'Internal' ? 1 : 0) || a.localeCompare(b));
-    const t = today.toISOString().slice(0, 10);
+    const t = ymd(today);
     const expiry = (w) => { const d = w.deployment || {}; const fin = d.finish_expected; if (!fin) return '<span class="id">Ongoing</span>'; const dd = daysTo(fin); return `<b class="${dd < 0 ? 'bad' : dd <= 30 ? 'warn' : ''}">${fmtDate(fin)}</b><br><span class="id">${dd < 0 ? Math.abs(dd) + ' days past' : dd + ' days left'}${d.status === 'AL needed' ? ' - AL needed' : ''}</span>`; };
     const row = (w) => { const d = w.deployment || {}, c = w.contract || {}, cp = w.compliance || {}; const open = !!state.pDetail[w.rf_id];
       const expShort = (x) => x ? (daysTo(x) < 0 ? `<span class="pill Expired">Expired ${fmtDate(x)}</span>` : daysTo(x) <= 60 ? `<span class="pill Pending">Expires ${fmtDate(x)}</span>` : `<span class="pill Active">To ${fmtDate(x)}</span>`) : '<span class="id">Not on file</span>';
@@ -1282,7 +1283,7 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
     const tab = state.wtab || 'deployment';
     const initials = w.full_name.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join('');
     const folderPath = `ROCKFORCE 5.0 &rsaquo; 02 People &rsaquo; ${w.status === 'Inactive' ? 'Former' : w.employment_type === 'Subcontractor' ? 'Subcontractors' : 'Active'} &rsaquo; ${esc(w.full_name.replace(/\s*\(.*\)$/, ''))} (${esc(w.rf_id)})`;
-    const sw = swings(w); const t = today.toISOString().slice(0, 10);
+    const sw = swings(w); const t = ymd(today);
     const tabs = [['deployment', 'Deployment'], ['contract', 'Contract and compliance'], ['roster', 'Roster', sw.length || null], ['whs', 'WHS'], ['notes', 'Notes']];
     const nextBlock = () => { const n = w.next_deployment; return `<section class="xcard"><div class="pad"><h2 class="h2">Next deployment <span class="id">${esc(n.al_reference || '')}</span> <span class="pill ${cls(n.status)}">${esc(n.status)}</span></h2><dl>
           <dt>Client</dt><dd>${dash(n.client)} <span class="id">${esc(n.site || '')}</span></dd>
@@ -1369,7 +1370,7 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
   const projY = (lat) => (mercY(AU_PROJ.lat0) - mercY(lat)) / (mercY(AU_PROJ.lat0) - mercY(AU_PROJ.lat1)) * AU_PROJ.H;
   const cInitials = (n) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join('');
   const clientOf = (name) => (D.clients || []).find((c) => c.name === name);
-  const onSiteToday = (w) => { const t = today.toISOString().slice(0, 10); return D.roster.some((r) => r.rf_id === w.rf_id && r.day === t && ['D', 'N'].includes(r.code)); };
+  const onSiteToday = (w) => { const t = ymd(today); return D.roster.some((r) => r.rf_id === w.rf_id && r.day === t && ['D', 'N'].includes(r.code)); };
   function clientStats(c) {
     const ws = live().filter((w) => w.deployment?.client === c.name);
     const sites = [...new Set(ws.map((w) => w.deployment?.site).filter(Boolean))];
@@ -1413,7 +1414,7 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
   }
   function renderClient(id) {
     const c = (D.clients || []).find((x) => x.id === id); if (!c) { state.clientId = null; return renderClients(); }
-    const s = clientStats(c); const t = today.toISOString().slice(0, 10);
+    const s = clientStats(c); const t = ymd(today);
     const bySite = {}; s.ws.forEach((w) => { const k = w.deployment?.site || 'Unassigned'; (bySite[k] = bySite[k] || []).push(w); });
     const siteRow = (st) => (D.sites || []).find((x) => x.client_id === c.id && (x.name === st || st.startsWith(x.name)));
     const person = (w) => { const on = onSiteToday(w); const sw = swings(w).find((x) => x.start > t); return `<div class="pp" data-worker="${w.rf_id}"><div class="ph sm">${w.photo_path && state.pUrls[w.photo_path] ? `<img src="${state.pUrls[w.photo_path]}" alt="">` : `<span>${pInitials(w.full_name)}</span>`}</div><div><b>${esc(w.full_name)}</b><br><span class="id">${esc(w.deployment?.position || w.role_title || '')}</span></div><div class="right">${on ? '<span class="pill Current">On site</span>' : sw ? `<span class="id">Back ${fmtDate(sw.start)}</span>` : '<span class="id">Off swing</span>'}<br><span class="id">${w.deployment?.finish_expected ? 'to ' + fmtDate(w.deployment.finish_expected) : 'ongoing'}</span></div></div>`; };
@@ -1459,7 +1460,7 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
   const CYCLE = ['', 'D', 'N', 'TR', 'R'];
   const MON3 = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
   function rosterMonth() {
-    if (!state.month) state.month = today.toISOString().slice(0, 7);
+    if (!state.month) state.month = ymd(today).slice(0, 7);
     const [y, m] = state.month.split('-').map(Number);
     const days = new Date(y, m, 0).getDate();
     const dayKeys = Array.from({ length: days }, (_, i) => `${state.month}-${String(i + 1).padStart(2, '0')}`);
@@ -1474,7 +1475,7 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
   }
   const PLANE = (cls, title) => `<svg class="pl ${cls}" viewBox="0 0 24 24" aria-hidden="true"><title>${title || ''}</title><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>`;
   // days a ROCKFORCE-booked FIFO worker needs a flight: the start and end of each swing in this month (fly in on the day or the day before, home on the day or the day after)
-  function flightNeeds(w, dayKeys) { const tv = w.travel || {}; if (tv.flights_by !== 'ROCKFORCE' || tv.mode === 'DIDO' || tv.mode === 'Local') return {}; const t = today.toISOString().slice(0, 10); const out = {};
+  function flightNeeds(w, dayKeys) { const tv = w.travel || {}; if (tv.flights_by !== 'ROCKFORCE' || tv.mode === 'DIDO' || tv.mode === 'Local') return {}; const t = ymd(today); const out = {};
     swings(w).forEach((sw) => { if (dayKeys.includes(sw.start) && sw.start >= t && ![0, 1].some((n) => flightsOn(w.rf_id, addDays(sw.start, -n)).length)) out[sw.start] = 'Flight in not booked'; if (dayKeys.includes(sw.end) && sw.end >= t && ![0, 1].some((n) => flightsOn(w.rf_id, addDays(sw.end, n)).length)) out[sw.end] = 'Flight home not booked'; });
     return out; }
   function renderRoster() {
@@ -1482,8 +1483,8 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
     if (state.sub === 'invoice') return renderInvoiceBuild();
     if (state.sub === 'timesheets') { $('#main').innerHTML = `<div class="head"><h1>Timesheets</h1><div class="month"><button data-month="${`${m === 1 ? y - 1 : y}-${String(m === 1 ? 12 : m - 1).padStart(2, '0')}`}">&larr;</button><b>${label}</b><button data-month="${`${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, '0')}`}">&rarr;</button></div><div class="section-actions"><button class="btn ghost" data-sub="grid">Roster grid</button></div></div>${renderTimesheetsAdmin()}`; return; }
     const ym = (yy, mm) => `${mm < 1 ? yy - 1 : mm > 12 ? yy + 1 : yy}-${String(mm < 1 ? 12 : mm > 12 ? 1 : mm).padStart(2, '0')}`; const prev = ym(y, m - 1), next = ym(y, m + 1);
-    const months = [...new Set(D.roster.map((r) => r.day.slice(0, 7)))].sort(); const cur = today.toISOString().slice(0, 7); if (!months.includes(cur)) months.push(cur);
-    const todayKey = today.toISOString().slice(0, 10);
+    const months = [...new Set(D.roster.map((r) => r.day.slice(0, 7)))].sort(); const cur = ymd(today).slice(0, 7); if (!months.includes(cur)) months.push(cur);
+    const todayKey = ymd(today);
     const dow = (k) => new Date(k + 'T00:00:00').getDay();
     const stats = Object.values(byWorker).flatMap((x) => Object.values(x)).filter((r) => ['D', 'N'].includes(r.code));
     const unconfirmed = stats.filter((r) => !r.confirmed).length, toInvoice = stats.filter((r) => r.confirmed && !r.invoiced && !invoicedFor(r.rf_id)).length;
@@ -1624,14 +1625,14 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
   function closeActionForm(a) {
     return `<form class="form" id="f-close" style="margin-top:14px"><h3>Close ${esc(a.action_ref)}</h3><p class="sub">${esc(a.description)}</p>
       <label>What was done<textarea name="closure_notes" id="close-notes" required placeholder="Plain words. What was done and how you checked it worked."></textarea></label>
-      <div class="row"><label>Verified by<input name="verified_by" id="close-by" required value="${esc(state.user?.name || '')}"></label><label>Verified on<input type="date" name="verified_date" id="close-date" value="${today.toISOString().slice(0, 10)}" required></label></div>
+      <div class="row"><label>Verified by<input name="verified_by" id="close-by" required value="${esc(state.user?.name || '')}"></label><label>Verified on<input type="date" name="verified_date" id="close-date" value="${ymd(today)}" required></label></div>
       <div class="toolbar"><button class="btn" type="submit">Close action</button><button class="btn ghost" type="button" data-cancel-close>Cancel</button></div></form>`;
   }
   async function submitAction(f) {
     const i = D.incidents.find((x) => x.incident_ref === state.incident); const d = formData(f);
     const n = D.actions.filter((a) => a.incident_ref === i.incident_ref).length + 1;
     const rec = { action_ref: `${i.incident_ref}-A${n}`, incident_ref: i.incident_ref, incident_id: i.id, description: d.description, assigned_to: d.assigned_to, due_date: d.due_date, status: 'Open', identified_from: 'Incident review' };
-    if (state.sb) { const { error } = await state.sb.from('corrective_actions').insert({ action_ref: rec.action_ref, incident_id: i.id, description: d.description, assigned_to: d.assigned_to, date_assigned: today.toISOString().slice(0, 10), due_date: d.due_date, status: 'Open', identified_from: 'Incident review' }); if (error) { toast('Not saved: ' + error.message); return; } } else demoStore('rb-demo-actions', rec);
+    if (state.sb) { const { error } = await state.sb.from('corrective_actions').insert({ action_ref: rec.action_ref, incident_id: i.id, description: d.description, assigned_to: d.assigned_to, date_assigned: ymd(today), due_date: d.due_date, status: 'Open', identified_from: 'Incident review' }); if (error) { toast('Not saved: ' + error.message); return; } } else demoStore('rb-demo-actions', rec);
     D.actions.push(rec); render(); toast(state.sb ? 'Action added' : 'Demo: saved in this browser only');
   }
   async function submitClose(f) {
@@ -1648,7 +1649,7 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
     $('#main').innerHTML = `<button class="back" id="back">&larr; Back</button><h1>Report an incident</h1><p class="sub">Goes straight into the incident register as <b>${ref}</b>. Report the same day. Add corrective actions afterwards from the incident page.</p>
       <form class="form" id="f-incident">
         <label>Worker<select name="rf_id" id="inc-worker" required><option value="">Select</option>${workerOptions()}</select></label>
-        <div class="row"><label>Date<input type="date" name="occurred_on" id="inc-date" value="${today.toISOString().slice(0, 10)}" required></label><label>Site / location<input name="site" id="inc-site" placeholder="e.g. EHO core yard" required></label></div>
+        <div class="row"><label>Date<input type="date" name="occurred_on" id="inc-date" value="${ymd(today)}" required></label><label>Site / location<input name="site" id="inc-site" placeholder="e.g. EHO core yard" required></label></div>
         <label>Type<select name="type" id="inc-type" required>${['Injury', 'Near Miss', 'Hazard', 'Vehicle / Travel', 'Property Damage', 'Environmental', 'Medical Event', 'Worker Conduct', 'Other'].map((t) => `<option>${t}</option>`).join('')}</select></label>
         <div><div style="font-weight:700;font-size:13px;margin-bottom:5px">Severity</div><div class="seg">${['Low', 'Medium', 'High', 'Critical'].map((s, i) => `<label><input type="radio" name="severity" value="${s}" ${i === 0 ? 'checked' : ''}>${s}</label>`).join('')}</div></div>
         <label>What happened<textarea name="description" id="inc-desc" required placeholder="Who, what, where, when. Plain words."></textarea></label>
@@ -1659,11 +1660,11 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
       </form>`;
   }
   function renderCheckinForm() {
-    const n = D.consultation.length + 1; const ref = `RF-CON-${today.toISOString().slice(0, 10).replace(/-/g, '')}-${String(n).padStart(3, '0')}`;
+    const n = D.consultation.length + 1; const ref = `RF-CON-${ymd(today).replace(/-/g, '')}-${String(n).padStart(3, '0')}`;
     $('#main').innerHTML = `<button class="back" id="back">&larr; Back</button><h1>WHS check-in</h1><p class="sub">Monthly attestation. Lands in the consultation log as <b>${ref}</b>. A hazard answer of Yes also raises a flag on the dashboard.</p>
       <form class="form" id="f-checkin">
         <label>Worker<select name="rf_id" id="ck-worker" required><option value="">Select</option>${workerOptions()}</select></label>
-        <div class="row"><label>Date<input type="date" name="logged_on" id="ck-date" value="${today.toISOString().slice(0, 10)}" required></label><label>Type<select name="log_type" id="ck-type">${['Monthly Check-in', 'WHS Attestation (timesheet)', 'Day 1 Check-in', 'Pre-Deployment Client Call', 'Incident Follow-up Call'].map((t) => `<option>${t}</option>`).join('')}</select></label></div>
+        <div class="row"><label>Date<input type="date" name="logged_on" id="ck-date" value="${ymd(today)}" required></label><label>Type<select name="log_type" id="ck-type">${['Monthly Check-in', 'WHS Attestation (timesheet)', 'Day 1 Check-in', 'Pre-Deployment Client Call', 'Incident Follow-up Call'].map((t) => `<option>${t}</option>`).join('')}</select></label></div>
         <div class="row"><label>Toolbox talks attended<input type="number" name="toolboxes" id="ck-tb" min="0" inputmode="numeric"></label><label>PRAs / take-5s completed<input type="number" name="pras" id="ck-pra" min="0" inputmode="numeric"></label></div>
         <div><div style="font-weight:700;font-size:13px;margin-bottom:5px">Any hazards, near misses or PPE shortfalls this swing?</div><div class="seg"><label><input type="radio" name="hazard_raised" value="No" checked>No</label><label><input type="radio" name="hazard_raised" value="Yes">Yes</label></div></div>
         <label>Detail (if yes)<textarea name="hazard_detail" id="ck-haz" placeholder="What, where, what was done"></textarea></label>
@@ -1732,12 +1733,12 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
   }
   // this swing = the run containing today (or the most recent one)
   function currentSwing(w) {
-    const runs = swings(w); if (!runs.length) return null; const t = today.toISOString().slice(0, 10);
+    const runs = swings(w); if (!runs.length) return null; const t = ymd(today);
     const cur = runs.find((r) => r.start <= t && r.end >= t) || [...runs].reverse().find((r) => r.start <= t) || runs[0];
     const idx = cur.days.indexOf(t); return { ...cur, dayNo: idx >= 0 ? idx + 1 : (t > cur.end ? cur.total : 0), active: cur.start <= t && cur.end >= t };
   }
   // next swing = the first run that starts after today. The worker confirms this one from their home screen.
-  function nextSwing(w) { const t = today.toISOString().slice(0, 10); return swings(w).find((r) => r.start > t) || null; }
+  function nextSwing(w) { const t = ymd(today); return swings(w).find((r) => r.start > t) || null; }
   // ---- Flights. Read from the booking emails (Qantas e-ticket PDF, Virgin itinerary body); admin can add one by hand.
   const AIRPORTS = { BNE: 'Brisbane', ADL: 'Adelaide', MEL: 'Melbourne', SYD: 'Sydney', PER: 'Perth', DRW: 'Darwin', TSV: 'Townsville', CNS: 'Cairns', ISA: 'Mount Isa', CNJ: 'Cloncurry', MCY: 'Sunshine Coast', OOL: 'Gold Coast', ROK: 'Rockhampton', MKY: 'Mackay', EMD: 'Emerald', NTL: 'Newcastle', DBO: 'Dubbo', CBR: 'Canberra', OLP: 'Olympic Dam', BHQ: 'Broken Hill', MQL: 'Mildura' };
   const flightsFor = (rf) => D.flights.filter((f) => f.rf_id === rf).sort((a, b) => a.date.localeCompare(b.date) || (a.dep_time || '').localeCompare(b.dep_time || ''));
@@ -1746,7 +1747,7 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
   // a swing is covered when there is a live flight on the start day or the day before (fly in) and on the end day or the day after (fly home)
   function swingFlights(w, sw) { const near = (d, k) => [0, 1].some((n) => flightsOn(w.rf_id, addDays(d, k * n)).length); return { in: near(sw.start, -1), out: near(sw.end, 1) }; }
   function flightWarnings() {
-    const out = []; const t = today.toISOString().slice(0, 10);
+    const out = []; const t = ymd(today);
     live().forEach((w) => {
       const tv = w.travel || {}; const ns = nextSwing(w);
       if (tv.flights_by === 'ROCKFORCE' && ns && ns.startsIn <= 21) { const c = swingFlights(w, ns); if (!c.in || !c.out) out.push({ kind: 'Flights to book', level: ns.startsIn <= 7 ? 'bad' : 'warn', ref: w.rf_id, who: w.deployment?.client || '', detail: `${w.full_name}: ${!c.in && !c.out ? 'no flights' : !c.in ? 'no flight in' : 'no flight home'} for the swing ${fmtDate(ns.start)} to ${fmtDate(ns.end)} (${ns.startsIn} days). Book on the ${tv.home_airport && tv.site_airport ? tv.home_airport + '-' + tv.site_airport : 'business'} account and the confirmation email does the rest.`, rf: w.rf_id }); }
@@ -1758,7 +1759,7 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
     return out;
   }
   function travelCard(w) {
-    const tv = w.travel || {}; const t = today.toISOString().slice(0, 10); const fl = flightsFor(w.rf_id); const up = fl.filter((f) => f.date >= t); const past = fl.filter((f) => f.date < t).slice(-4);
+    const tv = w.travel || {}; const t = ymd(today); const fl = flightsFor(w.rf_id); const up = fl.filter((f) => f.date >= t); const past = fl.filter((f) => f.date < t).slice(-4);
     const row = (f) => `<tr class="${f.status === 'Cancelled' ? 'muted' : ''}"><td>${fmtDate(f.date)}</td><td><b>${esc(f.flight_no || f.carrier)}</b> <span class="id">${esc(f.dep)} ${esc(AIRPORTS[f.dep] || '')} &rsaquo; ${esc(f.arr)} ${esc(AIRPORTS[f.arr] || '')}</span></td><td>${f.dep_time ? esc(f.dep_time) + (f.arr_time ? ' - ' + esc(f.arr_time) : '') : '-'}</td><td class="id">${esc(f.pnr)}</td><td><span class="pill ${f.status === 'Confirmed' ? 'Current' : f.status === 'Changed' ? 'AL needed' : 'Finished'}">${esc(f.status)}</span>${f.booked_by === 'Client' ? ' <span class="id">client booked</span>' : ''}</td>${seesMoney() ? `<td class="num">${f.cost != null ? money(f.cost) : ''}</td>` : ''}</tr>`;
     const sel = (name, val, opts) => isAdmin() ? `<select data-travel="${w.rf_id}|${name}" class="inline">${opts.map((o) => `<option value="${o[0]}" ${(val || '') === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select>` : dash(val);
     return `<h3 style="margin-top:18px">Travel</h3><dl>
@@ -1787,7 +1788,7 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
   function renderWorkerHome() {
     const w = me();
     if (!w) { $('#main').innerHTML = `<h1>Hi</h1><p class="sub">Your login is not linked to a worker record yet. Ask the office to link it.</p><div class="tiles tiles-2"><button class="tile big warn" data-form="incident"><div class="n">Report</div><div class="l">an incident, near miss or hazard</div></button><button class="tile big good" data-form="checkin"><div class="n">Check in</div><div class="l">monthly WHS check-in</div></button></div>`; return; }
-    const d = w.deployment || {}; const n = w.next_deployment; const sw = currentSwing(w); const ns = nextSwing(w); const month = today.toISOString().slice(0, 7); const ts = tsFor(w.rf_id, month);
+    const d = w.deployment || {}; const n = w.next_deployment; const sw = currentSwing(w); const ns = nextSwing(w); const month = ymd(today).slice(0, 7); const ts = tsFor(w.rf_id, month);
     const haz = D.hazards.filter((h) => h.status !== 'Closed' && (h.site_name || '').toLowerCase() && ((d.site || '').toLowerCase().includes((h.site_name || '').toLowerCase()) || (h.site_name || '').toLowerCase().includes((d.site || '').split(' ')[0].toLowerCase())));
     const c = w.compliance || {}; const dd = daysTo(d.finish_expected);
     const tsState = ts?.status === 'signed' ? `<span class="pill Current">Signed ${fmtDate(ts.signed_at.slice(0, 10))}</span>` : ts ? '<span class="pill Pending">Draft</span>' : '<span class="pill NA">Not started</span>';
@@ -1804,7 +1805,7 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
           <div class="id">${esc((n && n.start_date <= ns.start ? n.client : d.client) || '')}${acked ? ` - ${rlabel} roster confirmed ${fmtDate(acked.slice(0, 10))}` : ` - please check and confirm your ${rlabel} roster`}</div></div>
         ${acked ? `<span class="pill Current">Confirmed</span>` : `<button class="btn ro" data-roster-confirm="${rm}">Confirm ${rlabel} roster</button>`}
       </div>`; })() : ''}
-      ${(() => { const t = today.toISOString().slice(0, 10); const up = flightsFor(w.rf_id).filter((f) => f.date >= t && f.status !== 'Cancelled').slice(0, 4); if (!up.length) return ''; return `<div class="card" style="margin-top:12px"><h3>Your flights</h3><dl>${up.map((f) => `<dt>${fmtDate(f.date)}</dt><dd><b>${esc(f.flight_no || f.carrier)}</b> ${esc(AIRPORTS[f.dep] || f.dep)} to ${esc(AIRPORTS[f.arr] || f.arr)}${f.dep_time ? ', departs ' + esc(f.dep_time) : ''}${f.status === 'Changed' ? ' <span class="pill AL needed">Changed - check your email</span>' : ''}</dd>`).join('')}</dl><p class="id">Booking refs are in your confirmation email. Tell the office straight away if a swing changes.</p></div>`; })()}
+      ${(() => { const t = ymd(today); const up = flightsFor(w.rf_id).filter((f) => f.date >= t && f.status !== 'Cancelled').slice(0, 4); if (!up.length) return ''; return `<div class="card" style="margin-top:12px"><h3>Your flights</h3><dl>${up.map((f) => `<dt>${fmtDate(f.date)}</dt><dd><b>${esc(f.flight_no || f.carrier)}</b> ${esc(AIRPORTS[f.dep] || f.dep)} to ${esc(AIRPORTS[f.arr] || f.arr)}${f.dep_time ? ', departs ' + esc(f.dep_time) : ''}${f.status === 'Changed' ? ' <span class="pill AL needed">Changed - check your email</span>' : ''}</dd>`).join('')}</dl><p class="id">Booking refs are in your confirmation email. Tell the office straight away if a swing changes.</p></div>`; })()}
       <div class="tiles tiles-2" style="margin-top:14px">
         <button class="tile" data-form="timesheet"><div class="n" style="font-size:15px">${new Date(month + '-01T00:00:00').toLocaleDateString('en-AU', { month: 'long' })} timesheet</div><div class="l">${tsState}</div></button>
         <button class="tile" data-form="attest"><div class="n" style="font-size:15px">WHS attestation</div><div class="l">${ts?.attestation ? '<span class="pill Current">Done this month</span>' : '<span class="pill Pending">Due this month</span>'}</div></button>
@@ -1833,7 +1834,7 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
   // ---- timesheet
   function renderTimesheet() {
     const w = me(); if (!w) return renderWorkerHome();
-    const month = state.tsMonth || today.toISOString().slice(0, 7);
+    const month = state.tsMonth || ymd(today).slice(0, 7);
     let t = tsFor(w.rf_id, month) || blankTs(w, month); if (!tsFor(w.rf_id, month)) saveTs(t);
     const signed = t.status === 'signed'; const days = monthDays(month); const d = w.deployment || {};
     const tot = Object.values(t.days).reduce((a, x) => { if (x.code === 'D') a.d += dayVal(x); if (x.code === 'N') a.n += dayVal(x); if (x.code === 'TR') a.tr += dayVal(x); if (x.tb) a.tb++; a.t5 += Number(x.t5 || 0); a.pra += Number(x.pra || 0); return a; }, { d: 0, n: 0, tr: 0, tb: 0, t5: 0, pra: 0 });
@@ -1890,7 +1891,7 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
       <label class="tsnotes">Anything the office should know<textarea id="ro-notes" placeholder="Flights, leave, days you can't do...">${esc(state.rosterDraft.note || '')}</textarea></label>
       <div class="toolbar"><button class="btn ghost" data-ts-step="sign">Back</button><button class="btn ro" data-ro-confirm>${acked ? 'Confirm again' : 'Confirm ' + rlabel.split(' ')[0] + ' roster'}</button></div>`; }
     $('#main').innerHTML = `<button class="back" id="back">&larr; Home</button>
-      <div class="head"><h1>Timesheet</h1><div class="month"><button data-ts-month="${prev}">&larr;</button><b>${label}</b><button data-ts-month="${next}" ${next > today.toISOString().slice(0, 7) ? 'disabled' : ''}>&rarr;</button></div>${signed ? '<span class="pill Current">Signed</span>' : '<span class="pill Pending">Draft</span>'}</div>
+      <div class="head"><h1>Timesheet</h1><div class="month"><button data-ts-month="${prev}">&larr;</button><b>${label}</b><button data-ts-month="${next}" ${next > ymd(today).slice(0, 7) ? 'disabled' : ''}>&rarr;</button></div>${signed ? '<span class="pill Current">Signed</span>' : '<span class="pill Pending">Draft</span>'}</div>
       ${stepper}${body}`;
     document.querySelectorAll('canvas[id^="sig-"]').forEach(sigPad);
   }
@@ -1904,22 +1905,22 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
     cv.addEventListener('touchstart', down, { passive: false }); cv.addEventListener('touchmove', move, { passive: false }); cv.addEventListener('touchend', up);
   }
   function sigData(cv) { const o = document.createElement('canvas'); o.width = 300; o.height = 90; const c = o.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, 300, 90); c.drawImage(cv, 0, 0, 300, 90); return o.toDataURL('image/jpeg', 0.8); }
-  document.addEventListener('change', (e) => { const inp = e.target.closest('[data-ts-task]'); if (!inp) return; const w = me(); if (!w) return; const month = state.tsMonth || today.toISOString().slice(0, 7); const t = tsFor(w.rf_id, month); if (!t || !t.days[inp.dataset.tsTask]) return; t.days[inp.dataset.tsTask].task = inp.value.trim(); saveTs(t); });
-  function tsCycle(k, code) { const w = me(); const month = state.tsMonth || today.toISOString().slice(0, 7); const t = tsFor(w.rf_id, month); const x = t.days[k] || { code: '', tb: false, t5: 0 }; x.code = x.code === code ? '' : code; if (!x.code || x.code === 'R') { x.tb = false; x.t5 = 0; x.pra = 0; x.half = false; } else if (['D', 'N'].includes(x.code) && !t.days[k]) x.tb = true; t.days[k] = x; saveTs(t); render(); }
+  document.addEventListener('change', (e) => { const inp = e.target.closest('[data-ts-task]'); if (!inp) return; const w = me(); if (!w) return; const month = state.tsMonth || ymd(today).slice(0, 7); const t = tsFor(w.rf_id, month); if (!t || !t.days[inp.dataset.tsTask]) return; t.days[inp.dataset.tsTask].task = inp.value.trim(); saveTs(t); });
+  function tsCycle(k, code) { const w = me(); const month = state.tsMonth || ymd(today).slice(0, 7); const t = tsFor(w.rf_id, month); const x = t.days[k] || { code: '', tb: false, t5: 0 }; x.code = x.code === code ? '' : code; if (!x.code || x.code === 'R') { x.tb = false; x.t5 = 0; x.pra = 0; x.half = false; } else if (['D', 'N'].includes(x.code) && !t.days[k]) x.tb = true; t.days[k] = x; saveTs(t); render(); }
   async function submitAttest(f) {
-    const w = me(); const month = state.tsMonth || today.toISOString().slice(0, 7); const t = tsFor(w.rf_id, month); const d = formData(f); const cv = $('#sig-worker');
+    const w = me(); const month = state.tsMonth || ymd(today).slice(0, 7); const t = tsFor(w.rf_id, month); const d = formData(f); const cv = $('#sig-worker');
     if (!cv.dataset.inked) { toast('Please sign first'); return; }
     if ((d.q1 === 'No' || d.q2 === 'Yes' || d.q3 === 'No') && !d.comments.trim()) { toast('Add a comment so the office knows what happened'); return; }
     t.attestation = { q1: d.q1 === 'Yes', q2: d.q2 === 'Yes', q3: d.q3 === 'Yes', comments: d.comments, sig: sigData(cv), signed_at: new Date().toISOString() }; t.notes = $('#ts-notes')?.value ?? t.notes; saveTs(t);
     const tot = Object.values(t.days).reduce((a, x) => { if (x.tb) a.tb++; a.t5 += Number(x.t5 || 0); return a; }, { tb: 0, t5: 0 });
-    const rec = { log_ref: `RF-ATT-${w.rf_id.slice(-3)}-${month}`, logged_on: today.toISOString().slice(0, 10), log_type: 'WHS Attestation (monthly)', rf_id: w.rf_id, worker_name: w.full_name, client: w.deployment?.client, site: w.deployment?.site, method: 'RUBBLE app, signed by worker', spoke_with: null, toolboxes: tot.tb, pras: tot.t5, hazard_raised: t.attestation.q2, hazard_detail: d.comments || null, near_miss: false, procedures_ok: t.attestation.q3, notes: `Toolbox/take 5 compliance: ${d.q1}. Signed in app ${new Date().toLocaleString('en-AU')}.` };
+    const rec = { log_ref: `RF-ATT-${w.rf_id.slice(-3)}-${month}`, logged_on: ymd(today), log_type: 'WHS Attestation (monthly)', rf_id: w.rf_id, worker_name: w.full_name, client: w.deployment?.client, site: w.deployment?.site, method: 'RUBBLE app, signed by worker', spoke_with: null, toolboxes: tot.tb, pras: tot.t5, hazard_raised: t.attestation.q2, hazard_detail: d.comments || null, near_miss: false, procedures_ok: t.attestation.q3, notes: `Toolbox/take 5 compliance: ${d.q1}. Signed in app ${new Date().toLocaleString('en-AU')}.` };
     if (state.sb) { const { error } = await state.sb.from('consultation_log').upsert({ log_ref: rec.log_ref, logged_on: rec.logged_on, log_type: rec.log_type, worker_id: w.id, method: rec.method, toolboxes: rec.toolboxes, pras: rec.pras, hazard_raised: rec.hazard_raised, hazard_detail: rec.hazard_detail, near_miss: false, procedures_ok: rec.procedures_ok, notes: rec.notes }, { onConflict: 'log_ref' }); if (error) { toast('Not saved: ' + error.message); return; } }
     else demoStore('rb-demo-checkins', rec);
     if (!D.consultation.some((c) => c.log_ref === rec.log_ref)) D.consultation.push(rec);
     state.tsStep = 'sign'; render(); toast('Attestation signed');
   }
   async function submitSign(f) {
-    const w = me(); const month = state.tsMonth || today.toISOString().slice(0, 7); const t = tsFor(w.rf_id, month); const d = formData(f); const cv = $('#sig-client');
+    const w = me(); const month = state.tsMonth || ymd(today).slice(0, 7); const t = tsFor(w.rf_id, month); const d = formData(f); const cv = $('#sig-client');
     if (!cv.dataset.inked) { toast('The supervisor needs to sign'); return; }
     if (!Object.values(t.days).some((x) => ['D', 'N'].includes(x.code))) { toast('No shifts to sign for'); return; }
     const where = await new Promise((res) => { if (!navigator.geolocation) return res(null); navigator.geolocation.getCurrentPosition((p) => res({ lat: p.coords.latitude, lng: p.coords.longitude }), () => res(null), { timeout: 4000, maximumAge: 600000 }); });
@@ -1966,7 +1967,7 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
   function renderTimesheetsView() {
     if (state.sub === 'invoice') return renderInvoiceBuild();
     const { y, m, label } = rosterMonth(); const ym = (yy, mm) => `${mm < 1 ? yy - 1 : mm > 12 ? yy + 1 : yy}-${String(mm < 1 ? 12 : mm > 12 ? 1 : mm).padStart(2, '0')}`;
-    const months = [...new Set(D.roster.map((r) => r.day.slice(0, 7)))].sort(); const cur = today.toISOString().slice(0, 7); if (!months.includes(cur)) months.push(cur);
+    const months = [...new Set(D.roster.map((r) => r.day.slice(0, 7)))].sort(); const cur = ymd(today).slice(0, 7); if (!months.includes(cur)) months.push(cur);
     $('#main').innerHTML = `<h1>Timesheets</h1><p class="sub">One per worker per month: days and tasks entered by the worker, signed by the worker, then signed by the client on site. Signed timesheets are what the invoices are built from.</p>
       <div class="toolbar"><div class="month"><button data-month="${ym(y, m - 1)}" ${months.includes(ym(y, m - 1)) ? '' : 'disabled'}>&larr;</button><b>${label}</b><button data-month="${ym(y, m + 1)}" ${months.includes(ym(y, m + 1)) ? '' : 'disabled'}>&rarr;</button></div>
         ${isAdmin() ? `<div class="section-actions"><button class="btn" data-sub="invoice">Build invoices</button></div>` : ''}</div>
@@ -1989,11 +1990,11 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
   }
   document.addEventListener('click', (e) => {
     const c = e.target.closest('[data-ts-code]'); if (c) { const [k, code] = c.dataset.tsCode.split('|'); tsCycle(k, code); return; }
-    const hf = e.target.closest('[data-ts-half]'); if (hf) { const w = me(); const month = state.tsMonth || today.toISOString().slice(0, 7); const t = tsFor(w.rf_id, month); const k = hf.dataset.tsHalf; const x = t.days[k] || { code: '', tb: false, t5: 0, pra: 0 }; if (!x.code || x.code === 'R') { x.code = 'D'; x.tb = false; x.half = true; } else x.half = !x.half; t.days[k] = x; saveTs(t); render(); return; }
-    const tb = e.target.closest('[data-ts-tb]'); if (tb) { const w = me(); const t = tsFor(w.rf_id, state.tsMonth || today.toISOString().slice(0, 7)); const x = t.days[tb.dataset.tsTb]; if (x) { x.tb = !x.tb; saveTs(t); render(); } return; }
-    const t5 = e.target.closest('[data-ts-t5]'); if (t5) { const [k, dlt] = t5.dataset.tsT5.split('|'); const w = me(); const t = tsFor(w.rf_id, state.tsMonth || today.toISOString().slice(0, 7)); const x = t.days[k]; if (x) { x.t5 = Math.max(0, Number(x.t5 || 0) + Number(dlt)); saveTs(t); render(); } return; }
-    const pra = e.target.closest('[data-ts-pra]'); if (pra) { const [k, dlt] = pra.dataset.tsPra.split('|'); const w = me(); const t = tsFor(w.rf_id, state.tsMonth || today.toISOString().slice(0, 7)); const x = t.days[k]; if (x) { x.pra = Math.max(0, Number(x.pra || 0) + Number(dlt)); saveTs(t); render(); } return; }
-    const st = e.target.closest('[data-ts-step]'); if (st) { const n = $('#ts-notes'); if (n) { const w = me(); const t = tsFor(w.rf_id, state.tsMonth || today.toISOString().slice(0, 7)); t.notes = n.value; saveTs(t); } state.tsStep = st.dataset.tsStep; render(); window.scrollTo(0, 0); return; }
+    const hf = e.target.closest('[data-ts-half]'); if (hf) { const w = me(); const month = state.tsMonth || ymd(today).slice(0, 7); const t = tsFor(w.rf_id, month); const k = hf.dataset.tsHalf; const x = t.days[k] || { code: '', tb: false, t5: 0, pra: 0 }; if (!x.code || x.code === 'R') { x.code = 'D'; x.tb = false; x.half = true; } else x.half = !x.half; t.days[k] = x; saveTs(t); render(); return; }
+    const tb = e.target.closest('[data-ts-tb]'); if (tb) { const w = me(); const t = tsFor(w.rf_id, state.tsMonth || ymd(today).slice(0, 7)); const x = t.days[tb.dataset.tsTb]; if (x) { x.tb = !x.tb; saveTs(t); render(); } return; }
+    const t5 = e.target.closest('[data-ts-t5]'); if (t5) { const [k, dlt] = t5.dataset.tsT5.split('|'); const w = me(); const t = tsFor(w.rf_id, state.tsMonth || ymd(today).slice(0, 7)); const x = t.days[k]; if (x) { x.t5 = Math.max(0, Number(x.t5 || 0) + Number(dlt)); saveTs(t); render(); } return; }
+    const pra = e.target.closest('[data-ts-pra]'); if (pra) { const [k, dlt] = pra.dataset.tsPra.split('|'); const w = me(); const t = tsFor(w.rf_id, state.tsMonth || ymd(today).slice(0, 7)); const x = t.days[k]; if (x) { x.pra = Math.max(0, Number(x.pra || 0) + Number(dlt)); saveTs(t); render(); } return; }
+    const st = e.target.closest('[data-ts-step]'); if (st) { const n = $('#ts-notes'); if (n) { const w = me(); const t = tsFor(w.rf_id, state.tsMonth || ymd(today).slice(0, 7)); t.notes = n.value; saveTs(t); } state.tsStep = st.dataset.tsStep; render(); window.scrollTo(0, 0); return; }
     const mo = e.target.closest('[data-ts-month]'); if (mo && !mo.disabled) { state.tsMonth = mo.dataset.tsMonth; state.tsStep = 'days'; render(); return; }
     const sc = e.target.closest('[data-sig-clear]'); if (sc) { const cv = document.getElementById(sc.dataset.sigClear); cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); cv.dataset.inked = ''; return; }
     const pdf = e.target.closest('[data-ts-pdf]'); if (pdf) { e.stopPropagation(); const [rf, month] = pdf.dataset.tsPdf.split('|'); openTsPdf(rf, month); return; }
@@ -2034,7 +2035,7 @@ table.mini th { text-align: left; font-size: 12px; color: var(--faint); font-wei
       const rateOf = (rf) => rates[rf] || 0; const known = Object.values(rates).filter(Boolean);
       const dayCost = known.length ? known.reduce((t, x) => t + x, 0) / known.length : 0;   // average cost of one site day across the PO's workers (for the "site days left" figure)
       if (dayCost && remaining != null && remaining > 0) {
-        const t0 = today.toISOString().slice(0, 10);
+        const t0 = ymd(today);
         const futureRows = D.roster.filter((r) => rfs.includes(r.rf_id) && ['D', 'N'].includes(r.code) && r.day > t0 && rateOf(r.rf_id)).sort((a, b) => a.day.localeCompare(b.day));
         const future = futureRows.map((r) => r.day);
         let left = remaining, covered = 0, runsOut = null;
